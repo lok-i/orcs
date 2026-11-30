@@ -1,6 +1,6 @@
 [project]
 name = "orcs"
-version = "0.1.2"
+version = "0.1.1"
 description = "Optimize, Retarget, Control Suite — post-training humanoid controllers with privileged observations"
 readme = "readme.md"
 # Standalone setup is validated on Python 3.12.
