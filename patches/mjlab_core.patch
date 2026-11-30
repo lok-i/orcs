@@ -1,8 +1,8 @@
 diff --git a/docs/source/changelog.rst b/docs/source/changelog.rst
-index d31c8ee..6e8656a 100644
+index d31c8ee..6b9b7da 100644
 --- a/docs/source/changelog.rst
 +++ b/docs/source/changelog.rst
-@@ -5,6 +5,17 @@ Changelog
+@@ -5,6 +5,16 @@ Changelog
  Upcoming version (not yet released)
  -----------------------------------
  
@@ -14,14 +14,13 @@ index d31c8ee..6e8656a 100644
 +- Preserve world-frame tracking velocity rewards under their saved-config names.
 +- Keep the consumer rsl-rl 5.4.1 fork and adapt pose consumers to the pinned
 +  MuJoCo Warp main quaternion API.
-+- Select Warp/OptiX cameras explicitly; keep OptiX sensing outside capture and
-+  warm up lazy renderer resources before capture.
++- Warm up lazy sensor resources before CUDA graph capture.
 +
  Added
  ^^^^^
  
 diff --git a/pyproject.toml b/pyproject.toml
-index eb66fba..81f4fac 100644
+index eb66fba..5da1f52 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -4,7 +4,7 @@ build-backend = "uv_build"
@@ -29,7 +28,7 @@ index eb66fba..81f4fac 100644
  [project]
  name = "mjlab"
 -version = "1.6.0"
-+version = "1.6.0+vibe.20261126"
++version = "1.6.0+orcs.20261128"
  license = "Apache-2.0"
  license-files = ["LICENSE"]
  readme = { file = "README.md", content-type = "text/markdown" }
@@ -102,23 +101,11 @@ index c228c5e..6d11a7b 100644
      return pos, quat
  
    def _compute_jacobian(self) -> None:
-diff --git a/src/mjlab/scene/scene.py b/src/mjlab/scene/scene.py
-index ce79db5..5566c22 100644
---- a/src/mjlab/scene/scene.py
-+++ b/src/mjlab/scene/scene.py
-@@ -197,6 +197,7 @@ class Scene:
-         camera_sensors=camera_sensors,
-         raycast_sensors=raycast_sensors,
-         device=self._device,
-+        env_origins=self.env_origins,
-       )
- 
-   def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
 diff --git a/src/mjlab/scripts/_cli.py b/src/mjlab/scripts/_cli.py
-index b2594fe..82239a7 100644
+index b2594fe..a55c47d 100644
 --- a/src/mjlab/scripts/_cli.py
 +++ b/src/mjlab/scripts/_cli.py
-@@ -1,6 +1,22 @@
+@@ -1,6 +1,33 @@
  """Shared helpers for CLI entrypoints."""
  
  import sys
@@ -127,7 +114,9 @@ index b2594fe..82239a7 100644
 +
 +@dataclass(frozen=True)
 +class SimulationOverrides:
-+  deterministic: bool = False
++  warn_solver_iterations: bool | None = None
++  """Print solver/line-search iteration-limit warnings for diagnostics."""
++  deterministic: bool | None = None
 +  """Enable repeatable MuJoCo Warp physics before compilation and capture."""
 +
 +
@@ -138,11 +127,20 @@ index b2594fe..82239a7 100644
 +  sim: SimulationOverrides = field(default_factory=SimulationOverrides)
 +  seed: int | None = None
 +  """Override the task seed for reproducible play/evaluation initialization."""
++
++  def apply_to(self, cfg) -> None:
++    """Keep factory values unless a CLI override was explicitly supplied."""
++    for name in ("deterministic", "warn_solver_iterations"):
++      value = getattr(self.sim, name)
++      if value is not None:
++        setattr(cfg.sim, name, value)
++    if self.seed is not None:
++      cfg.seed = self.seed
  
  
  def maybe_print_top_level_help(prog: str) -> None:
 diff --git a/src/mjlab/scripts/play.py b/src/mjlab/scripts/play.py
-index fd064f2..0a1945f 100644
+index fd064f2..6d4d04a 100644
 --- a/src/mjlab/scripts/play.py
 +++ b/src/mjlab/scripts/play.py
 @@ -3,7 +3,7 @@
@@ -171,39 +169,14 @@ index fd064f2..0a1945f 100644
    num_envs: int | None = None
    device: str | None = None
    video: bool = False
-@@ -63,6 +64,9 @@ def run_play(task_id: str, cfg: PlayConfig):
+@@ -63,6 +64,7 @@ def run_play(task_id: str, cfg: PlayConfig):
    device = cfg.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
  
    env_cfg = load_env_cfg(task_id, play=True)
-+  env_cfg.sim.deterministic = cfg.env.sim.deterministic
-+  if cfg.env.seed is not None:
-+    env_cfg.seed = cfg.env.seed
++  cfg.env.apply_to(env_cfg)
    agent_cfg = load_rl_cfg(task_id)
  
    DUMMY_MODE = cfg.agent in {"zero", "random"}
-diff --git a/src/mjlab/sensor/camera_sensor.py b/src/mjlab/sensor/camera_sensor.py
-index 93b9f35..9cc40c9 100644
---- a/src/mjlab/sensor/camera_sensor.py
-+++ b/src/mjlab/sensor/camera_sensor.py
-@@ -75,6 +75,9 @@ class CameraSensorCfg(SensorCfg):
-   """Data types to capture: any combination of "rgb", "depth",
-   and "segmentation"."""
- 
-+  backend: Literal["warp", "optix"] = "warp"
-+  """Batch renderer. OptiX requires warp-optix and cannot share raycast sensors."""
-+
-   use_textures: bool = True
-   """Whether to use textures in rendering."""
- 
-@@ -94,6 +97,8 @@ class CameraSensorCfg(SensorCfg):
-   """
- 
-   def __post_init__(self) -> None:
-+    if self.backend not in ("warp", "optix"):
-+      raise ValueError(f"Unknown camera backend: {self.backend}")
-     valid = {"rgb", "depth", "segmentation"}
-     invalid = {dt for dt in self.data_types if dt not in valid}
-     if invalid:
 diff --git a/src/mjlab/sensor/raycast_sensor.py b/src/mjlab/sensor/raycast_sensor.py
 index e303078..ecdaee6 100644
 --- a/src/mjlab/sensor/raycast_sensor.py
@@ -235,123 +208,22 @@ index e303078..ecdaee6 100644
      frame_pos = torch.stack(pos_list, dim=1)  # [B, F, 3]
      frame_mat = torch.stack(mat_list, dim=1)  # [B, F, 3, 3]
 diff --git a/src/mjlab/sensor/sensor_context.py b/src/mjlab/sensor/sensor_context.py
-index ff79766..6e3bfd8 100644
+index ff79766..1bc2d6a 100644
 --- a/src/mjlab/sensor/sensor_context.py
 +++ b/src/mjlab/sensor/sensor_context.py
-@@ -4,6 +4,7 @@ from __future__ import annotations
- 
- import warnings
- from collections.abc import Sequence
-+from importlib import import_module
- from typing import TYPE_CHECKING
- 
- import mujoco
-@@ -52,9 +53,11 @@ class SensorContext:
-     camera_sensors: list[CameraSensor],
-     raycast_sensors: Sequence[RayCastSensor],
-     device: str,
-+    env_origins: torch.Tensor | None = None,
-   ):
-     self._model = model
-     self._data = data
-+    self._env_origins = env_origins
-     self.wp_device = wp.get_device(device)
- 
-     # Sort camera sensors by camera index for consistent ordering.
-@@ -97,6 +100,11 @@ class SensorContext:
-   def render_context(self) -> mjwarp.RenderContext:
-     return self._ctx
- 
-+  @property
-+  def supports_cuda_graph(self) -> bool:
-+    """OptiX launches and acceleration-structure updates cannot be captured."""
-+    return self._ctx.backend == "warp"
-+
-   def recreate(
-     self,
-     mj_model: mujoco.MjModel,
-@@ -235,6 +243,8 @@ class SensorContext:
-     ref = self.camera_sensors[0].cfg
-     for s in self.camera_sensors[1:]:
-       cfg = s.cfg
-+      if cfg.backend != ref.backend:
-+        raise ValueError("All camera sensors must share the same backend.")
-       if cfg.use_textures != ref.use_textures:
-         raise ValueError(
-           "All camera sensors must share the same use_textures "
-@@ -275,6 +285,24 @@ class SensorContext:
- 
-     if self.camera_sensors:
-       ref_cfg = self.camera_sensors[0].cfg
-+      backend = ref_cfg.backend
-+      if backend == "optix" and self.raycast_sensors:
-+        raise ValueError(
-+          "OptiX cameras cannot share a context with raycast sensors; "
-+          "use backend='warp' (required for ViBe PerLoco)."
-+        )
-+      if backend == "optix":
-+        # MJWarp catches ImportError and reports the package as absent, including
-+        # when it is installed but the driver rejects the OptiX ABI. Surface the
-+        # actual failure instead of silently rendering with Warp.
-+        try:
-+          import_module("warp_optix")
-+        except (ImportError, RuntimeError) as exc:
-+          raise RuntimeError(
-+            f"OptiX initialization failed: {exc}. The pinned warp-optix 0.3.0 "
-+            "requires Python 3.12 and NVIDIA R590 or newer. "
-+            "Install the optional package with setup --optix, or select warp."
-+          ) from exc
-       use_textures = ref_cfg.use_textures
-       use_shadows = ref_cfg.use_shadows
-       cam_geom_groups = set(ref_cfg.enabled_geom_groups)
-@@ -310,14 +338,27 @@ class SensorContext:
-         render_seg.append("segmentation" in s.cfg.data_types)
-     else:
-       # Raycasts-only: need BVH but no camera rendering.
-+      backend = "warp"
-       use_textures = False
-       use_shadows = False
-       enabled_geom_groups = sorted(raycast_geom_groups)
-       cam_active = [False] * ncam
- 
-+    # MJWarp packs worlds into separate OptiX cells. mjlab's terrain origins
-+    # translate simulation coordinates, so reserve their span as well as the
-+    # usual local motion margin. Changing MjModel.stat.extent here would also
-+    # alter camera clipping and the physics model; pass a rendering-only bound.
-+    optix_world_extent = None
-+    if backend == "optix" and self._env_origins is not None:
-+      origin_span = float(self._env_origins.abs().max().item())
-+      optix_world_extent = origin_span + max(4.0 * mj_model.stat.extent, 1.0)
-+
+@@ -318,6 +318,7 @@ class SensorContext:
      with wp.ScopedDevice(self.wp_device):
        self._ctx = mjwarp.create_render_context(
          mjm=mj_model,
-+        backend=backend,
-+        optix_world_extent=optix_world_extent,
 +        deterministic=bool(self._model.opt.deterministic),
          nworld=self._data.nworld,
          cam_res=cam_res,
          render_rgb=render_rgb,
-@@ -332,6 +373,14 @@ class SensorContext:
-         background_color=(0.0, 0.0, 0.0, 1.0),
-       )
- 
-+    if self._ctx.backend != backend:
-+      raise RuntimeError(
-+        f"Requested camera backend {backend!r}, got {self._ctx.backend!r}. "
-+        "OptiX needs Python 3.12, warp-optix and a supported NVIDIA GPU/driver. "
-+        "Run the project setup script with --optix."
-+      )
-+    print(f"[INFO] Sensor renderer: {self._ctx.backend}")
-+
-     # Cache address arrays from the render context. An adr value of -1 means that data
-     # type is not enabled for that camera.
-     if self.camera_sensors:
 diff --git a/src/mjlab/sim/sim.py b/src/mjlab/sim/sim.py
-index deff61b..7ec3c49 100644
+index deff61b..773e066 100644
 --- a/src/mjlab/sim/sim.py
 +++ b/src/mjlab/sim/sim.py
-@@ -155,6 +155,12 @@ class MujocoCfg:
+@@ -155,6 +155,14 @@ class MujocoCfg:
  
  @dataclass(kw_only=True)
  class SimulationCfg:
@@ -361,20 +233,27 @@ index deff61b..7ec3c49 100644
 +  Enables contact/constraint sorting and deterministic atomics before capture.
 +  Buffer overflows invalidate reproducibility and always emit warnings.
 +  """
++  warn_solver_iterations: bool = False
++  """Print solver/line-search limit warnings; overflow flags are always recorded."""
    nconmax: int | None = None
    """Number of contacts to allocate per world.
  
-@@ -198,6 +204,9 @@ class SimulationCfg:
+@@ -198,6 +206,14 @@ class SimulationCfg:
  
    def apply_wp_opt(self, wp_opt: mjwarp.Option) -> None:
      """Apply MuJoCo Warp-only settings to a warp Option (post ``put_model``)."""
 +    wp_opt.deterministic = self.deterministic
 +    if self.deterministic:
 +      wp_opt.warn_overflow = True
++    solver_warnings = int(mjwarp.OverflowType.ITERATIONS | mjwarp.OverflowType.LS_ITERATIONS)
++    if self.warn_solver_iterations:
++      wp_opt.warn_overflow |= solver_warnings
++    else:
++      wp_opt.warn_overflow &= ~solver_warnings
      wp_opt.contact_sensor_maxmatch = self.contact_sensor_maxmatch
      if self.broadphase is not None:
        wp_opt.broadphase = _BROADPHASE_MAP[self.broadphase]
-@@ -378,7 +387,14 @@ class Simulation:
+@@ -378,7 +394,14 @@ class Simulation:
      self.reset_graph = None
      self.sense_graph = None
      if self.use_cuda_graph:
@@ -389,17 +268,6 @@ index deff61b..7ec3c49 100644
          with wp.ScopedCapture() as capture:
            mjwarp.step(self.wp_model, self.wp_data)
          self.step_graph = capture.graph
-@@ -388,7 +404,9 @@ class Simulation:
-         with wp.ScopedCapture() as capture:
-           mjwarp.reset_data(self.wp_model, self.wp_data, reset=self._reset_mask_wp)
-         self.reset_graph = capture.graph
--        if self._sensor_context is not None:
-+        if (
-+          self._sensor_context is not None and self._sensor_context.supports_cuda_graph
-+        ):
-           with wp.ScopedCapture() as capture:
-             self._sense_kernel()
-           self.sense_graph = capture.graph
 diff --git a/src/mjlab/tasks/tracking/mdp/rewards.py b/src/mjlab/tasks/tracking/mdp/rewards.py
 index a369e95..9003982 100644
 --- a/src/mjlab/tasks/tracking/mdp/rewards.py
@@ -450,7 +318,7 @@ index a369e95..9003982 100644
    env: ManagerBasedRlEnv,
    sensor_name: str,
 diff --git a/src/mjlab/tasks/tracking/scripts/evaluate.py b/src/mjlab/tasks/tracking/scripts/evaluate.py
-index 34afc57..69cd05c 100644
+index 34afc57..5f3e640 100644
 --- a/src/mjlab/tasks/tracking/scripts/evaluate.py
 +++ b/src/mjlab/tasks/tracking/scripts/evaluate.py
 @@ -4,7 +4,7 @@ from __future__ import annotations
@@ -478,13 +346,11 @@ index 34afc57..69cd05c 100644
    num_envs: int = 1024
    """Number of parallel environments (= number of episodes to evaluate)."""
    device: str | None = None
-@@ -54,6 +56,9 @@ def run_evaluate(task_id: str, cfg: EvaluateConfig) -> dict[str, float]:
+@@ -54,6 +56,7 @@ def run_evaluate(task_id: str, cfg: EvaluateConfig) -> dict[str, float]:
  
    # Load configs.
    env_cfg = load_env_cfg(task_id, play=False)
-+  env_cfg.sim.deterministic = cfg.env.sim.deterministic
-+  if cfg.env.seed is not None:
-+    env_cfg.seed = cfg.env.seed
++  cfg.env.apply_to(env_cfg)
    agent_cfg = load_rl_cfg(task_id)
  
    motion_cmd = env_cfg.commands.get("motion")
@@ -503,6 +369,100 @@ index 682a3a0..448a762 100644
    """
    os.environ["PYTHONHASHSEED"] = str(seed)
  
+diff --git a/src/mjlab/viewer/model_sync.py b/src/mjlab/viewer/model_sync.py
+index 88f4cf4..b8a71e2 100644
+--- a/src/mjlab/viewer/model_sync.py
++++ b/src/mjlab/viewer/model_sync.py
+@@ -104,3 +104,23 @@ def sync_model_fields(
+       continue
+     src = getattr(sim_model, field_name)[env_idx].cpu().numpy()
+     dst[:] = src.reshape(dst.shape)
++
++  if "geom_dataid" in fields:
++    # Warp uses mesh id -1 for absent variant slots. MuJoCo's host collision
++    # code requires a valid mesh id, so represent those slots as empty,
++    # non-colliding spheres in the viewer model only. Restore shared types and
++    # contact masks on every sync so switching worlds also restores real meshes.
++    for name in ("geom_type", "geom_contype", "geom_conaffinity"):
++      getattr(dst_model, name)[:] = getattr(sim_model, name)[:].cpu().numpy()
++    absent = (dst_model.geom_type == mujoco.mjtGeom.mjGEOM_MESH) & (
++      dst_model.geom_dataid < 0
++    )
++    # Viser skips transparent geoms before meshing. Zero-radius spheres alone
++    # produce NaN vertices in trimesh. Restore colors before every world switch.
++    rgba = sim_model.geom_rgba
++    dst_model.geom_rgba[:] = rgba[env_idx % rgba.shape[0]].cpu().numpy()
++    dst_model.geom_rgba[absent, 3] = 0
++    dst_model.geom_type[absent] = mujoco.mjtGeom.mjGEOM_SPHERE
++    dst_model.geom_size[absent] = 0
++    dst_model.geom_contype[absent] = 0
++    dst_model.geom_conaffinity[absent] = 0
+diff --git a/src/mjlab/viewer/native/viewer.py b/src/mjlab/viewer/native/viewer.py
+index 57743cb..3946937 100644
+--- a/src/mjlab/viewer/native/viewer.py
++++ b/src/mjlab/viewer/native/viewer.py
+@@ -42,9 +42,11 @@ in one direction only, so the two sources never overwrite each other.
+ from __future__ import annotations
+ 
+ import math
++import sys
+ from collections import deque
+ from dataclasses import dataclass
+-from threading import Lock
++from queue import Queue
++from threading import Lock, Thread, current_thread
+ from typing import TYPE_CHECKING, Callable, Optional, Protocol
+ 
+ import mujoco
+@@ -136,6 +138,7 @@ class NativeMujocoViewer(BaseViewer):
+     self.mjm: Optional[mujoco.MjModel] = None
+     self.mjd: Optional[mujoco.MjData] = None
+     self.viewer: Optional[mujoco.viewer.Handle] = None
++    self._viewer_thread: Thread | None = None
+     self.vd: Optional[mujoco.MjData] = None
+     self.vopt: Optional[mujoco.MjvOption] = None
+     self.pert: Optional[mujoco.MjvPerturb] = None
+@@ -181,13 +184,26 @@ class NativeMujocoViewer(BaseViewer):
+ 
+     assert self.mjm is not None
+     assert self.mjd is not None
+-    self.viewer = mujoco.viewer.launch_passive(
+-      self.mjm,
+-      self.mjd,
++    viewer_options = dict(
+       key_callback=self._safe_key_callback,
+       show_left_ui=False,
+       show_right_ui=False,
+     )
++    if sys.platform == "darwin":
++      self.viewer = mujoco.viewer.launch_passive(self.mjm, self.mjd, **viewer_options)
++    else:
++      # MuJoCo 4.0.1's public handle cannot join its render thread (#3923).
++      # Own that thread so close() finishes before GLFW's atexit cleanup.
++      mujoco.mj_forward(self.mjm, self.mjd)
++      handle_return = Queue(maxsize=1)
++      self._viewer_thread = Thread(
++        target=mujoco.viewer._launch_internal,
++        args=(self.mjm, self.mjd),
++        kwargs=dict(viewer_options, run_physics_thread=False, handle_return=handle_return),
++        daemon=True,
++      )
++      self._viewer_thread.start()
++      self.viewer = handle_return.get()
+     if self.viewer is None:
+       raise RuntimeError("Failed to launch MuJoCo viewer")
+ 
+@@ -440,6 +456,10 @@ class NativeMujocoViewer(BaseViewer):
+     self.viewer = None
+     if v:
+       v.close()
++    thread = self._viewer_thread
++    if thread is not None and thread is not current_thread():
++      thread.join()
++      self._viewer_thread = None
+     self.log("[INFO] MuJoCo viewer closed", VerbosityLevel.INFO)
+ 
+   def reset_environment(self) -> None:
 diff --git a/src/mjlab/viewer/viser/scene.py b/src/mjlab/viewer/viser/scene.py
 index 2f9d892..99518d8 100644
 --- a/src/mjlab/viewer/viser/scene.py

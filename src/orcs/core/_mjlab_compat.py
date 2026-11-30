@@ -34,6 +34,31 @@ from mjlab.tasks.tracking.mdp.commands import MotionCommandCfg
 _PATCHED_SCRIPTS = ("mjlab.scripts.train", "mjlab.scripts.play")
 
 
+def check_backend() -> None:
+    """Check required APIs while leaving version/source selection to the consumer."""
+    from mjlab.scripts import _cli
+    from mjlab.sim import SimulationCfg
+    from mjlab.tasks.tracking.mdp import rewards
+
+    required = (
+        (SimulationCfg, "deterministic"),
+        (SimulationCfg, "warn_solver_iterations"),
+        (SimulationCfg, "nccdmax"),
+        (rewards, "motion_global_body_linear_velocity_error_exp"),
+        (rewards, "motion_global_body_angular_velocity_error_exp"),
+        (getattr(_cli, "EnvironmentOverrides", _cli), "apply_to"),
+    )
+    missing = [f"{owner.__name__}.{name}" for owner, name in required
+               if not hasattr(owner, name)]
+    if missing:
+        raise RuntimeError(
+            f"Incompatible mjlab for ORCS: missing {', '.join(missing)}. "
+            "Standalone: run bash scripts/setup/sync_deps.sh. "
+            "Consumer: supply the ORCS core compatibility patch or equivalent APIs "
+            "through your own dependency setup (see ORCS patches/README.md)."
+        )
+
+
 def _single_file_sentinel(base: type, multi_clip_cfgs: tuple[type, ...]) -> type:
     """Build the scripts' ``MotionCommandCfg`` stand-in.
 
@@ -243,9 +268,7 @@ def _patch_play_init_agent() -> None:
         play.configure_torch_backends()
         device = cfg.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
         env_cfg = play.load_env_cfg(task_id, play=True)
-        env_cfg.sim.deterministic = cfg.env.sim.deterministic
-        if cfg.env.seed is not None:
-            env_cfg.seed = cfg.env.seed
+        cfg.env.apply_to(env_cfg)
         agent_cfg = play.load_rl_cfg(task_id)
         if cfg.no_terminations:
             env_cfg.terminations = {}

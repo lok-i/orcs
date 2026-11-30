@@ -47,7 +47,7 @@ def robot_contract():
 
 
 def test_compiled_robot_matches_pre_upgrade_contract():
-    expected = json.loads((Path(__file__).parent / "fixtures/g1-contract.json").read_text())
+    expected = json.loads((Path(__file__).parent / "fixtures/g1_contract.json").read_text())
     actual = robot_contract()
     for key in ("sizes", "joint_names", "actuator_names"):
         assert actual[key] == expected[key], key

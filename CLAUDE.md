@@ -61,14 +61,14 @@ them that way. Same rule for non-`.py` runtime files (`rosters/*.toml`): declare
 
 ## Dependency web (non-obvious)
 
-orcs is thin; the substance lives in four pinned deps (`deps.lock`, materialized by
+orcs is thin; the substance lives in pinned deps (`deps.lock`, materialized by
 `scripts/setup/sync_{deps,data}.sh`; `/data` and `/dependencies` are gitignored):
 
 | dep | role | notes |
 |---|---|---|
 | `mjlab` (PyPI/editable) | sim + manager-based env framework | `ManagerBasedRlEnvCfg`, `register_mjlab_task`, `play`/`train` |
 | `mocke` (git, `pip -e`) | **frozen-WBC contract** + ported SONIC ckpts | `mocke.sonic.profile`, `mocke.mdp.joint_maps` (IL↔MJ), `PRETRAINED_DIR`; ckpts ship **tracked** — no port step |
-| `rsl_rl` (lok-i fork, `pip --no-deps -e`) | the models | `SonicWithAdapterModel` (LoRA over frozen SONIC), `SonicBaseModel` |
+| `rsl_rl` (lok-i fork, co-resolved editable) | the models | `SonicWithAdapterModel` (LoRA over frozen SONIC), `SonicBaseModel` |
 | `assets` (git, `pip -e`) | robot + object MuJoCo assets | `sync_deps.sh` runs `assets generate`; generated XMLs live in the per-user asset cache |
 
 ## UOLM mechanisms

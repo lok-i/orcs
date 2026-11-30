@@ -32,6 +32,11 @@ from mjlab.utils.lab_api.math import (
     quat_from_euler_xyz,
     quat_mul,
 )
+from mjlab.viewer.model_sync import (
+    VIEWER_MODEL_FIELDS,
+    disable_model_sameframe_shortcuts,
+    sync_model_fields,
+)
 
 from orcs.core.data.loader import ConcatMotionLoader
 from orcs.core.data.point_reference import G1_SMPL_BODY_MAP, scaled_smpl_targets
@@ -292,6 +297,8 @@ class ObjectMotionCommand(MultiClipMotionCommand):
     def _init_task(self) -> None:
         cfg, env = self.cfg, self._env
 
+        self._ghost_models: dict[int, mujoco.MjModel] = {}
+
         # Object entity in the scene
         self.object = env.scene[cfg.object_entity_name]
 
@@ -520,46 +527,24 @@ class ObjectMotionCommand(MultiClipMotionCommand):
                 self._debug_vis_goal(visualizer, batch)
             return
 
-        if self._ghost_model is None:
-            self._ghost_model = copy.deepcopy(self._env.sim.mj_model)
-            for gi in range(self._ghost_model.ngeom):
-                if (
-                    self._ghost_model.geom_contype[gi] != 0
-                    or self._ghost_model.geom_conaffinity[gi] != 0
-                ):
-                    self._ghost_model.geom_rgba[gi, 3] = 0
-                else:
-                    self._ghost_model.geom_rgba[gi] = self._ghost_color
-            # Omni: snapshot the warp model's PER-WORLD mesh tables so each
-            # env's ghost renders ITS object variant (not variant-0's mesh).
-            self._ghost_tables = None
-            if self._env_object_ids is not None:
-                did = self._env.sim.model.geom_dataid.cpu().numpy()
-                if did.ndim == 2:
-                    self._ghost_tables = (
-                        did,
-                        self._env.sim.model.geom_matid.cpu().numpy(),
-                        self._ghost_model.geom_rgba.copy(),
-                    )
-
         robot = self._env.scene[self.cfg.entity_name]
         r_fj = robot.indexing.free_joint_q_adr.cpu().numpy()
         r_jq = robot.indexing.joint_q_adr.cpu().numpy()
         o_fj = self.object.indexing.free_joint_q_adr.cpu().numpy()
 
         for batch in env_indices:
-            if getattr(self, "_ghost_tables", None) is not None:
-                did, mid, base_rgba = self._ghost_tables
-                gm = self._ghost_model
-                gm.geom_dataid[:] = did[batch]
-                gm.geom_matid[:] = mid[batch]
-                gm.geom_rgba[:] = base_rgba
-                # unfilled variant slots carry dataid -1: hide + point at a
-                # valid mesh so the renderer never dereferences -1
-                unfilled = (gm.geom_type == mujoco.mjtGeom.mjGEOM_MESH) & (
-                    gm.geom_dataid < 0)
-                gm.geom_rgba[unfilled, 3] = 0.0
-                gm.geom_dataid[unfilled] = 0
+            # Viser queues model references and caches meshes by model identity.
+            # Keep each world's ghost distinct, including its local mesh poses.
+            if batch not in self._ghost_models:
+                self._ghost_models[batch] = copy.deepcopy(self._env.sim.mj_model)
+                disable_model_sameframe_shortcuts(self._ghost_models[batch])
+            gm = self._ghost_models[batch]
+            sim = self._env.sim
+            sync_model_fields(gm, sim.model, sim.expanded_fields & VIEWER_MODEL_FIELDS, batch)
+            visible = ((gm.geom_contype == 0) & (gm.geom_conaffinity == 0)
+                       & (gm.geom_rgba[:, 3] > 0))
+            gm.geom_rgba[:, 3] = 0
+            gm.geom_rgba[visible] = self._ghost_color
             qpos = np.zeros(self._env.sim.mj_model.nq)
             qpos[r_fj[0:3]] = self.body_pos_w[batch, 0].cpu().numpy()
             qpos[r_fj[3:7]] = self.body_quat_w[batch, 0].cpu().numpy()
@@ -567,7 +552,7 @@ class ObjectMotionCommand(MultiClipMotionCommand):
             qpos[o_fj[0:3]] = self.object_pos_w[batch].cpu().numpy()
             qpos[o_fj[3:7]] = self.object_quat_w[batch].cpu().numpy()
             visualizer.add_ghost_mesh(
-                qpos, model=self._ghost_model, label=f"ghost_{batch}",
+                qpos, model=gm, label=f"ghost_{batch}",
             )
 
             # Orientation frame on reference object

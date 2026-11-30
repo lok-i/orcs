@@ -111,7 +111,6 @@ for name, info in lock.items():
         info["path"],
         "1" if info.get("pip_install") else "0",
         "1" if info.get("lfs") else "0",
-        "1" if info.get("pip_no_deps") else "0",
         "1" if info.get("sparse") else "0",
     ]))
 PYEOF
@@ -143,8 +142,8 @@ lean_include() {
 
 sync_one() {
     local name="$1" url="$2" sha="$3" rel_path="$4"
-    local pip_install="$5" lfs="$6" pip_no_deps="$7" sparse="$8"
-    local lean_sparse="$9"
+    local pip_install="$5" lfs="$6" sparse="$7"
+    local lean_sparse="$8"
     local path="$REPO_ROOT/$rel_path"
 
     echo
@@ -204,11 +203,11 @@ sync_one() {
 
 sync_rows() {
     local rows="$1" lean_sparse="${2:-0}"
-    local name url sha rel_path pip_install lfs pip_no_deps sparse
-    while IFS='|' read -r name url sha rel_path pip_install lfs pip_no_deps sparse; do
+    local name url sha rel_path pip_install lfs sparse
+    while IFS='|' read -r name url sha rel_path pip_install lfs sparse; do
         [ -z "$name" ] && continue
         sync_one "$name" "$url" "$sha" "$rel_path" "$pip_install" "$lfs" \
-            "$pip_no_deps" "$sparse" "$lean_sparse"
+            "$sparse" "$lean_sparse"
     done <<< "$rows"
 }
 
@@ -243,8 +242,8 @@ install_code() {
     while IFS='|' read -r name url sha rel_path pip_install rest; do
         [ "$pip_install" != 1 ] || args+=(-e "$REPO_ROOT/$rel_path")
     done <<< "$rows"
+    python "$LOCK_HELPER" check-environment "$REPO_ROOT"
     python "$LOCK_HELPER" patch "$REPO_ROOT"
-    "${PIP_CMD[@]}" install --no-sources --default-index https://pypi.org/simple --python "$VIRTUAL_ENV/bin/python" "${args[@]}"
-    "${PIP_CMD[@]}" check --python "$VIRTUAL_ENV/bin/python"
-    python "$LOCK_HELPER" check-install "$REPO_ROOT"
+    "${PIP_CMD[@]}" install --no-sources --default-index https://pypi.org/simple \
+        --python "$VIRTUAL_ENV/bin/python" --constraint "$REPO_ROOT/requirements.lock" "${args[@]}"
 }

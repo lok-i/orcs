@@ -1,38 +1,37 @@
-# mjlab consumer compatibility patch
+# Simulator compatibility
 
-`mjlab-main.patch` applies to `d872bfd2b048da657345c07669172fa284b38abf`, the
-exact upstream SHA in `deps.lock`. It adds pinned mujoco-warp main compatibility, explicit camera backend
-selection and a separate OptiX sensing path outside CUDA capture. Physics graphs
-remain enabled. Geometry/site rotations now use scalar-first quaternions.
-The metadata keeps the consumer's rsl_rl 5.4.1 fork and identifies the patched
-framework as `1.6.0+vibe.20261126` (upstream main reports 1.6.0); this is not a
-published package release. MuJoCo Core 4.0.1 support is now upstream.
+`mjlab_core.patch` applies to the mjlab revision in `deps.lock`. It preserves
+world-frame velocity rewards and their saved-config imports, adapts pose access
+to MuJoCo Warp's quaternion API, warms sensor resources before CUDA capture,
+and retains the consumer's rsl_rl fork. Host viewers translate absent variant
+mesh slots to transparent empty geometry without changing the GPU model. The local
+version suffix identifies this patched source; it is not a published mjlab release.
+Task discovery checks required APIs and reports setup instructions if they are
+missing. Standalone setup supplies this patch; consumers supply compatible APIs
+through their own dependency setup. Bare `import orcs` remains lightweight.
 
-`SimulationCfg.deterministic=False` enables all MuJoCo Warp determinism modes
-when requested, before compilation/capture in both initialization paths. Overflow
-warnings remain enabled. Play and tracking evaluation accept
-`--env.sim.deterministic True`, as training does. Renderer contexts receive the
-same flag for flex BVHs. The physics flag alone does not guarantee deterministic
-PyTorch learning, cross-GPU results or results across environment counts.
+Deterministic physics is opt-in: `--env.sim.deterministic True` in train, play
+and tracking evaluation. It enables contact/constraint sorting and deterministic
+atomics before capture, keeps overflow warnings, and forwards determinism to
+sensor contexts. It does not guarantee deterministic learning or cross-GPU parity.
+The G1 model contract is documented [separately](../docs/g1_compatibility.md).
 
-The old world-frame velocity reward functions remain under their original import
-paths and semantics for existing tasks and saved configurations. Upstream's new
-relative-frame rewards remain available separately. G1 model preservation lives
-in ORCS's asset factory, documented in [G1 compatibility](../docs/g1-compatibility.md).
+Solver/line-search iteration-limit prints are off by default. Enable them with
+`--env.sim.warn-solver-iterations True` in train, play or evaluation. This changes
+only printing: limits, convergence checks and recorded overflow flags are unchanged;
+contact, constraint and sensor-capacity warnings remain enabled.
+ORCS factories explicitly set both flags to false. Play/evaluation preserve
+factory values unless a CLI override is supplied.
 
-`sync_deps.sh` applies this patch before resolving every editable dependency and
-extra together. A consumer such as ViBe points its own lock at this file. Do not
-run the dependency's own `uv sync`, install extras independently, or edit a
-materialized patch and expect setup to discard it. The helper records the exact
-owned diff in Git metadata and refuses to overwrite additional edits. Review
-changes to the patch, then regenerate it with `git diff --binary HEAD` in the
-upstream checkout. Keep that checkout's HEAD at the pinned upstream commit.
+The native viewer owns and joins its render thread before GLFW shutdown,
+working around [MuJoCo #3923](https://github.com/google-deepmind/mujoco/issues/3923).
+This uses MuJoCo 4.0.1's internal launcher; remove it when public handles wait
+for render cleanup. macOS retains its upstream UI-thread launcher.
 
-OptiX is optional (`sync_deps.sh --optix`), requires Python 3.12 and an R590+
-NVIDIA driver with the pinned bindings, and rejects shared raycast sensors.
-PerLoco uses Warp only. Actual OptiX rendering remains unvalidated on the local
-R580 host; no driver changes are part of this build.
+Setup applies patches in lock order and records the resulting diff in Git
+metadata. Repeated setup verifies that diff and refuses unrelated edits.
+Consumers may append their own patches in their lock. Review against the pinned
+upstream commit; never edit a materialized dependency to bypass verification.
 
-The patch contains modified excerpts from mjlab, Copyright 2025 The mjlab
-Developers, under Apache-2.0. The license is preserved at
-[`LICENSES/mjlab-Apache-2.0.txt`](../LICENSES/mjlab-Apache-2.0.txt).
+Modified mjlab excerpts: Copyright 2025 The mjlab Developers, Apache-2.0.
+The [upstream license](../LICENSES/mjlab-Apache-2.0.txt) is retained.

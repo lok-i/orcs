@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import asdict
+from types import SimpleNamespace
 
 import mujoco
 import mujoco_warp as mjwarp
@@ -9,6 +10,28 @@ import pytest
 from mjlab.sim import MujocoCfg
 
 from orcs.tasks.perloco.egohtr_sim import EgoHtrMujocoCfg
+
+
+def test_memory_probe_forwards_explicit_ccd_budget_without_patching_allocator(monkeypatch):
+    from orcs.ego_htr import memory
+
+    allocator = mjwarp.put_data
+    monkeypatch.setattr(memory.wp, "init", lambda: None)
+    monkeypatch.setattr(memory.wp, "get_device", lambda _: SimpleNamespace(free_memory=0))
+
+    class BeforeGpu(Exception):
+        pass
+
+    def construct(*, num_envs, cfg, model, device):
+        assert cfg.nccdmax == 37
+        assert num_envs == 2 and device == "cuda:0"
+        assert mjwarp.put_data is allocator
+        raise BeforeGpu
+
+    monkeypatch.setattr(memory, "Simulation", construct)
+    with pytest.raises(BeforeGpu):
+        memory.probe(worlds=2, nccd=37, terrain="plane")
+    assert mjwarp.put_data is allocator
 
 
 def test_ccd_bridge_only_overrides_models_with_egohtr_configuration(monkeypatch):

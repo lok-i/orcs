@@ -306,6 +306,7 @@ def uolm_env_cfg(
         # CCD-row cap lives in _mjlab_compat._patch_put_data_nccdmax.
         # Undershoot is loud: mjwarp printf's contact/CCD overflow to stderr.
         sim=SimulationCfg(
+            deterministic=False, warn_solver_iterations=False,
             nconmax=150,
             njmax=450,
             mujoco=MujocoCfg(timestep=0.005, iterations=10, ls_iterations=20,

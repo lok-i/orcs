@@ -2,7 +2,7 @@
 
 mjlab G1 with the pre-upgrade ankle mechanics and flat hand colliders. New
 upstream coupled ankle stops are deliberately excluded for the existing frozen
-controller. See ``docs/g1-compatibility.md`` for the preserved model contract.
+controller. See ``docs/g1_compatibility.md`` for the preserved model contract.
 The flat_hand visual mesh comes from the ``assets`` dep (``g1/meshes``).
 
 Not a WBC concern: mocke owns the pre-training envs and takes whatever robot it
@@ -114,11 +114,11 @@ def _preserve_legacy_ankle_limits(spec: mujoco.MjSpec) -> None:
                     and np.array_equal(tendon.range, [-100.0, k[3]])), None)
         if (key is None or key in found or len(path) != 2
                 or tendon.limited != mujoco.mjtLimited.mjLIMITED_TRUE):
-            raise ValueError("Unrecognized G1 ankle tendon; review docs/g1-compatibility.md")
+            raise ValueError("Unrecognized G1 ankle tendon; review docs/g1_compatibility.md")
         found.add(key)
         matches.append(tendon)
     if found and found != expected:
-        raise ValueError("Incomplete upstream G1 ankle stops; review docs/g1-compatibility.md")
+        raise ValueError("Incomplete upstream G1 ankle stops; review docs/g1_compatibility.md")
     for tendon in matches:
         spec.delete(tendon)
 

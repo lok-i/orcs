@@ -3,7 +3,6 @@
 #
 #   sync_deps.sh              full contributor install (default)
 #   sync_deps.sh --no-smpl    omit the SMPL Python tooling
-#   sync_deps.sh --optix      include optional OptiX bindings (compatible driver required)
 #   sync_deps.sh --check      verify pins, patches and installs; no downloads
 #
 # Creates Python 3.12 ./.venv; rejects an unrelated active consumer environment.
@@ -13,14 +12,13 @@ set -euo pipefail
 . "$(dirname "$0")/_common.sh"
 
 CHECK_ONLY=0
-WITH_SMPL=1 WITH_OPTIX=0
+WITH_SMPL=1
 for arg in "$@"; do
     case "$arg" in
         --check) CHECK_ONLY=1 ;;
         --no-smpl) WITH_SMPL=0 ;;
-        --optix) WITH_OPTIX=1 ;;
         -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
-        *) echo "[ERROR] unknown argument: $arg (expected --check | --no-smpl | --optix)"; exit 2 ;;
+        *) echo "[ERROR] unknown argument: $arg (expected --check | --no-smpl)"; exit 2 ;;
     esac
 done
 
@@ -30,7 +28,6 @@ if [ "$CHECK_ONLY" = 0 ]; then
 
     extras="dev,perloco"
     [ "$WITH_SMPL" = 0 ] || extras="$extras,smpl"
-    [ "$WITH_OPTIX" = 0 ] || extras="$extras,optix"
     sync_rows "$rows"
     install_code "$extras" "$rows"
 

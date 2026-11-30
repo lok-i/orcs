@@ -273,6 +273,7 @@ def _core(
         # Default budget for authored box terrains; mesh sources override it
         # after assembling the common MDP.
         sim=SimulationCfg(
+            deterministic=False, warn_solver_iterations=False,
             nconmax=100, njmax=300,
             mujoco=MujocoCfg(timestep=0.005, iterations=10, ls_iterations=20),
         ),

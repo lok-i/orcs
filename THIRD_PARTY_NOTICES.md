@@ -5,8 +5,8 @@ material. Third-party material retains its upstream terms.
 
 ## Adapted code
 
-`patches/mjlab-1.6.1.patch` modifies mjlab 1.6.1 for the pinned simulator
-stack and renderer selection. Copyright 2025 The mjlab Developers;
+`patches/mjlab_core.patch` adapts the pinned mjlab main snapshot to the
+simulator and released-policy contracts. Copyright 2025 The mjlab Developers;
 Apache-2.0. The upstream license is preserved in
 [`LICENSES/mjlab-Apache-2.0.txt`](LICENSES/mjlab-Apache-2.0.txt), and
 [`patches/README.md`](patches/README.md) describes the modifications.
