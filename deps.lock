@@ -23,7 +23,7 @@
     },
     "mocke": {
         "url": "git@github.com:lok-i/mocke.git",
-        "sha": "0df2be7cacfb3741083bd30a64093e681b230587",
+        "sha": "912af117831916e583deb8936f6ab5b7ae962661",
         "path": "dependencies/mocke",
         "pip_install": true,
         "pip_no_deps": true,

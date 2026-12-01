@@ -22,7 +22,7 @@ import subprocess
 from pathlib import Path
 
 VALIDATED: dict[str, str] = {
-    "mocke": "0df2be7cacfb3741083bd30a64093e681b230587",
+    "mocke": "912af117831916e583deb8936f6ab5b7ae962661",
     "rsl_rl": "d118286d3c694fef6ef42a4dc8648d12af0777f9",
 }
 """SHAs orcs was last validated against. Bump only after `play Orcs-Uolm-AdaptSonic
