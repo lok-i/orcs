@@ -16,7 +16,10 @@ dependencies = [
     "mujoco==3.8.1",
     "mujoco-warp==3.8.1",
     "warp-lang==1.13.0",
-    "joblib",           # reads SONIC smpl .pkl clips (orcs.tasks.uolm.smpl_data)
+    # mjlab asks only mjviser>=0.0.14; 0.0.17 pulls mujoco-core 4.x over the
+    # mujoco 3.8.1 above and breaks `import mujoco` (#15). Drop with MuJoCo 4.
+    "mjviser<0.0.17",
+    "joblib",          # reads SONIC smpl .pkl clips (orcs.tasks.uolm.smpl_data)
     # Capped, not just floored: rsl_rl's WandbLogWriter passes the legacy
     # `Settings(start_method=...)`, which 0.29 turned from a deprecation warning
     # into a hard pydantic `extra_forbidden`. mjlab asks only for >=0.22.3, so a
