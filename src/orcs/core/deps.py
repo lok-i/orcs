@@ -22,8 +22,8 @@ import subprocess
 from pathlib import Path
 
 VALIDATED: dict[str, str] = {
-    "mocke": "b50fb6d11e7616598dec8b444e88c55b559ec87b",
-    "rsl_rl": "215b6f4ceda569d2ca39df64dd679b9af15375cb",
+    "mocke": "0df2be7cacfb3741083bd30a64093e681b230587",
+    "rsl_rl": "d118286d3c694fef6ef42a4dc8648d12af0777f9",
 }
 """SHAs orcs was last validated against. Bump only after `play Orcs-Uolm-AdaptSonic
 --agent initial` still rolls the frozen base bit-exact."""
