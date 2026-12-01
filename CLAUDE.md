@@ -23,8 +23,10 @@ Tasks specialize the `augmentation` observation group while sharing the frozen b
 multi-clip command, agents, and critic wherever their mechanics agree. Duplicating a shared
 term is a bug; forcing task semantics into core is also a bug.
 
-**Agents live in `core/rl.py`, never in a task.** `adapt_sonic_agent_cfg` / `tara_agent_cfg` /
-`sidecar_agent_cfg` — a task picks one and names its experiment. There is no `rl_cfg.py` under
+**Agents live in `core/rl.py`, never in a task.** `adapt_agent_cfg(base=)` (bound:
+`adapt_sonic_agent_cfg` / `adapt_supermimic_agent_cfg`) / `tara_agent_cfg` / `sidecar_agent_cfg` —
+a task picks one and names its experiment. Frozen bases are rows in `core/bases.py` (mocke profile,
+rsl_rl adapter, ckpt); env factories read `PROFILES[agent]`, so a base swap has no branch. There is no `rl_cfg.py` under
 any task, and adding one back is how the two definitions of "PPO" start to drift.
 (`tests/test_registration.py` asserts the absence.)
 
@@ -67,8 +69,8 @@ orcs is thin; the substance lives in four pinned deps (`deps.lock`, materialized
 | dep | role | notes |
 |---|---|---|
 | `mjlab` (PyPI/editable) | sim + manager-based env framework | `ManagerBasedRlEnvCfg`, `register_mjlab_task`, `play`/`train` |
-| `mocke` (git, `pip -e`) | **frozen-WBC contract** + ported SONIC ckpts | `mocke.sonic.profile`, `mocke.mdp.joint_maps` (IL↔MJ), `PRETRAINED_DIR`; ckpts ship **tracked** — no port step |
-| `rsl_rl` (lok-i fork, `pip --no-deps -e`) | the models | `SonicWithAdapterModel` (LoRA over frozen SONIC), `SonicBaseModel` |
+| `mocke` (git, `pip -e`) | **frozen-WBC contract** + ported SONIC / SuperMimic ckpts | `mocke.{sonic,supermimic}.profile`, `mocke.mdp.joint_maps` (IL↔MJ), `PRETRAINED_DIR`; ckpts ship **tracked** — no port step |
+| `rsl_rl` (lok-i fork, `pip --no-deps -e`) | the models | `SonicWithAdapterModel` / `SuperMimicWithAdapterModel` (LoRA over the frozen base) + their `*BaseModel` |
 | `assets` (git, `pip -e`) | robot + object MuJoCo assets | `sync_deps.sh` runs `assets generate`; generated XMLs live in the per-user asset cache |
 
 ## UOLM mechanisms

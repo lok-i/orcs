@@ -44,8 +44,8 @@ Status is explicit — orcs is early. Nothing below is aspirational except where
 
 | stream | content | privileged? | status |
 |---|---|---|---|
-| `policy` | proprio history-10 | no | ✅ frozen SONIC contract |
-| `tokenizer` | future reference window | yes (future) | ✅ frozen SONIC contract |
+| `policy` | proprio history-10 | no | ✅ frozen-base contract |
+| `tokenizer` | future reference window | yes (future) | ✅ frozen-base contract |
 | `augmentation` | task kinematics — the adapter's conditioning | yes (needs perception on hw) | ✅ |
 | `critic` | full state | yes (never deployed) | ✅ asymmetric actor-critic |
 | student | proprio + perception, distilled | — | ⬜ roadmap |
@@ -56,9 +56,10 @@ distillation stage that closes the sensing gap is the next build, not a shipped
 feature.
 
 **Adapt, don't retrain.** A task straps a zero-init LoRA adapter onto a frozen
-competent base (SONIC WBC) — at construction it reproduces the base bit-exact,
-and PPO only moves the adapter. Verify this claim, don't trust it:
-`play <task> --agent initial` rolls the freshly-built agent with no checkpoint.
+competent base (SONIC or SuperMimic; one row each in `orcs.core.bases`). At
+construction it reproduces the base bit-exact, and PPO only moves the adapter.
+Verify this claim, don't trust it: `play <task> --agent initial` rolls the
+freshly-built agent with no checkpoint.
 
 ## 4. layer contract
 
@@ -165,7 +166,8 @@ omissions do not produce import-time warnings.
    must still import.
 2. Task id is `Orcs-<Name>-[<Source>-]<Agent>[-<CommandSpace>]`. The agent is
    **always** an explicit token, so no row's identity depends on knowing the
-   default. The SOURCE slot appears only when provenance changes code — reader,
+   default; an adapter agent names its base (`AdaptSonic`, `AdaptSuperMimic`), and
+   `tests/test_registration.py` holds the id, actor and env profile to that base. The SOURCE slot appears only when provenance changes code — reader,
    file format, joint order, conventions (perloco's `OmRe`/`Grail` do; its curb
    vs stair terrains do not, so those are a roster line, not a task).
 3. Add one `import orcs.tasks.<name>` line to `src/orcs/registration.py`.

@@ -9,6 +9,8 @@ a default hiding in a bare id.
   Orcs-PerLoco-Grail-AdaptSonic-Smpl   ...reading the HUMAN, not the retarget
   Orcs-PerLoco-Grail-TaRa              its floor
   Orcs-PerLoco-EgoHtr-AdaptSonic       reviewed outdoor terrain crops
+  Orcs-PerLoco-*-AdaptSuperMimic       each robot-space AdaptSonic row over the
+                                       frozen SuperMimic base (no -Smpl: SONIC only)
 
 `-Smpl` is the SONIC retargeting task: the SMPL-X reconstruction drives the
 frozen SMPL encoder and all-point tracking rewards, while a phase-1
@@ -37,7 +39,12 @@ the signal; `SKIP_REASON` is the explanation:
 from functools import partial
 
 from orcs.core.registry import register_all
-from orcs.core.rl import SMPL_CKPT, adapt_sonic_agent_cfg, tara_agent_cfg
+from orcs.core.rl import (
+    SMPL_CKPT,
+    adapt_sonic_agent_cfg,
+    adapt_supermimic_agent_cfg,
+    tara_agent_cfg,
+)
 from orcs.tasks.perloco.env_cfg import (
     egohtr_env_cfg,
     grail_env_cfg,
@@ -54,15 +61,24 @@ _TASKS = (
     ("Orcs-PerLoco-EgoHtr-AdaptSonic",
      egohtr_env_cfg,
      partial(adapt_sonic_agent_cfg, "orcs_perloco_egohtr")),
+    ("Orcs-PerLoco-EgoHtr-AdaptSuperMimic",
+     partial(egohtr_env_cfg, agent="supermimic"),
+     partial(adapt_supermimic_agent_cfg, "orcs_perloco_egohtr_supermimic")),
     ("Orcs-PerLoco-OmRe-AdaptSonic",
      partial(omni_env_cfg, agent="sonic"),
      partial(adapt_sonic_agent_cfg, "orcs_perloco_omre")),
+    ("Orcs-PerLoco-OmRe-AdaptSuperMimic",
+     partial(omni_env_cfg, agent="supermimic"),
+     partial(adapt_supermimic_agent_cfg, "orcs_perloco_omre_supermimic")),
     ("Orcs-PerLoco-OmRe-TaRa",
      partial(omni_env_cfg, agent="tara"),
      partial(tara_agent_cfg, "orcs_perloco_omre_tara")),
     ("Orcs-PerLoco-Grail-AdaptSonic",
      partial(grail_env_cfg, agent="sonic"),
      partial(adapt_sonic_agent_cfg, "orcs_perloco_grail")),
+    ("Orcs-PerLoco-Grail-AdaptSuperMimic",
+     partial(grail_env_cfg, agent="supermimic"),
+     partial(adapt_supermimic_agent_cfg, "orcs_perloco_grail_supermimic")),
     ("Orcs-PerLoco-Grail-AdaptSonic-Smpl",
      grail_smpl_env_cfg,
      partial(_smpl_sonic, "orcs_perloco_grail_smpl")),

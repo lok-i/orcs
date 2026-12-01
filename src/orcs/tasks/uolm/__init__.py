@@ -6,6 +6,7 @@ different things — and the command space is an optional suffix that defaults t
 the native robot one.
 
   Orcs-Uolm-AdaptSonic        frozen SONIC base + LoRA adapter. THE task.
+  Orcs-Uolm-AdaptSuperMimic   same task over the frozen SuperMimic base.
   Orcs-Uolm-TaRa             tabula rasa from-scratch MLP — the no-frozen-base
                              floor to measure the adapter against.
   Orcs-Uolm-AdaptSonic-Smpl   reconstructed chair-flip + selected tire-roll,
@@ -32,7 +33,12 @@ A missing task is the signal; `SKIP_REASON` is the explanation:
 from functools import partial
 
 from orcs.core.registry import register_all
-from orcs.core.rl import SMPL_CKPT, adapt_sonic_agent_cfg, tara_agent_cfg
+from orcs.core.rl import (
+    SMPL_CKPT,
+    adapt_sonic_agent_cfg,
+    adapt_supermimic_agent_cfg,
+    tara_agent_cfg,
+)
 from orcs.tasks.uolm.env_cfg import uolm_env_cfg, uolm_smpl_env_cfg
 
 # LoRA size for THIS task's adapter (2026-08-04). rank 16 -> 28, alpha 1 -> 28.
@@ -98,6 +104,13 @@ _TASKS = (
      partial(uolm_env_cfg),
      partial(adapt_sonic_agent_cfg, "orcs_uolm",
              rank=_ADAPTER_RANK, alpha=_ADAPTER_RANK, std_scale=_STD_SCALE)),
+    # Same LoRA sizing: SuperMimic's decoder also ends in a 29-wide action layer, so
+    # the rank-28 ceiling holds. No _STD_SCALE: it is calibrated to SONIC's 0.35-0.5
+    # band; SuperMimic explores at its own flat 0.1.
+    ("Orcs-Uolm-AdaptSuperMimic",
+     partial(uolm_env_cfg, agent="supermimic"),
+     partial(adapt_supermimic_agent_cfg, "orcs_uolm_supermimic",
+             rank=_ADAPTER_RANK, alpha=_ADAPTER_RANK)),
     ("Orcs-Uolm-TaRa",
      partial(uolm_env_cfg, agent="tara"),
      partial(tara_agent_cfg, "orcs_uolm_tara")),

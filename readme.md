@@ -4,7 +4,7 @@
 
 training and retargeting tools for privileged humanoid control:
 
-- LoRA adaptation of [SONIC](https://nvlabs.github.io/GEAR-SONIC/)
+- LoRA adaptation of frozen [SONIC](https://nvlabs.github.io/GEAR-SONIC/) and [SuperMimic](https://arxiv.org/abs/2610.28480) trackers
 - kinodynamic retargeting of SMPL motions
 - adapter and experimental *tabula rasa* training
 
@@ -85,6 +85,7 @@ play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser
 
 # initial
 play Orcs-Uolm-AdaptSonic --agent initial --viewer native
+play Orcs-Uolm-AdaptSuperMimic --agent initial --viewer native # any robot-space -AdaptSonic task has a SuperMimic twin
 
 # trained
 play Orcs-PerLoco-OmRe-AdaptSonic --agent trained \
@@ -107,6 +108,7 @@ released checkpoints from [`lkrajan/orcs`](https://huggingface.co/lkrajan/orcs) 
 ```bash
 train Orcs-Uolm-AdaptSonic --env.scene.num-envs 4096
 train Orcs-PerLoco-Grail-AdaptSonic --env.scene.num-envs 4096
+train Orcs-Uolm-AdaptSuperMimic --env.scene.num-envs 4096
 ```
 
 ## retarget
@@ -160,6 +162,7 @@ models, datasets, and body-model files retain their upstream terms; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ORCS builds on [SONIC](https://nvlabs.github.io/GEAR-SONIC/),
+[SuperMimic](https://arxiv.org/abs/2610.28480),
 [GRAIL](https://github.com/NVlabs/GRAIL),
 [OmniRetarget](https://omniretarget.github.io/),
 [DexMachina](https://github.com/MandiZhao/dexmachina),

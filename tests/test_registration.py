@@ -40,6 +40,24 @@ def test_registered_and_skipped_partition_the_table(mod):
         assert (task_id in registered) ^ (task_id in mod.SKIP_REASON), task_id
 
 
+@pytest.mark.parametrize("mod", TASK_MODULES, ids=lambda m: m.__name__)
+def test_adapter_rows_name_one_base(mod):
+    """`…-Adapt<Base>…` id, actor class and env profile all name the same frozen
+    base. Both bases read the same obs shapes, so a mispaired row never crashes."""
+    import inspect
+
+    from orcs.core.bases import BASES
+
+    for task_id, env_cfg, agent_cfg in mod._TASKS:
+        token = next((t for t in task_id.split("-") if t.startswith("Adapt")), None)
+        if token is None:
+            continue
+        base = token.removeprefix("Adapt").lower()
+        assert agent_cfg().actor["class_name"] == BASES[base].model, task_id
+        agent = inspect.signature(env_cfg).parameters.get("agent")  # -Smpl: none, SONIC-only
+        assert (agent.default if agent else "sonic") == base, task_id
+
+
 def test_top_level_skip_reasons_aggregate_every_task_module():
     expected = {
         task_id: reason
