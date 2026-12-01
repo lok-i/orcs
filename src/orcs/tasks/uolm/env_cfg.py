@@ -1,13 +1,13 @@
-"""UOLM env config — frozen SONIC WBC adapter over per-world object variants.
+"""UOLM env config — frozen-WBC adapter over per-world object variants.
 
 Uni-Object Loco-Manipulation: each env simulates ONE object from `object_names`
 (mjlab VariantEntityCfg, round-robin world->variant) and tracks demo clips of
 THAT object (ObjectMotionCommand in omni mode: env->object from
-sim.world_to_variant, per-env clip masking). Registered as Orcs-Uolm-AdaptSonic (robot
-command space) and Orcs-Uolm-AdaptSonic-Smpl (human SMPL command space).
+sim.world_to_variant, per-env clip masking). Registered as Orcs-Uolm-Adapt<Base>
+(robot command space) and Orcs-Uolm-AdaptSonic-Smpl (human SMPL command space).
 
-SONIC-only, ObjKin-only: the policy stream + tokenizer stream come from
-mocke.sonic.profile (frozen base I/O contract); the augmentation stream is
+ObjKin-only: the policy stream + tokenizer stream come from the frozen base's
+mocke profile (`orcs.core.bases.PROFILES[agent]`); the augmentation stream is
 base-frame object kinematics + sys1 feedforward commands; the critic is
 privileged. Single factory:
 
@@ -32,7 +32,6 @@ from mjlab.tasks.manipulation.mdp.terminations import illegal_contact
 from mjlab.tasks.tracking.mdp import rewards as tracking_rewards
 from mjlab.terrains import TerrainEntityCfg
 from mjlab.viewer import ViewerConfig
-from mocke.sonic import profile
 
 from orcs.assets import (
     OBJECT_BODY_NAME,
@@ -44,6 +43,7 @@ from orcs.assets import (
     reconstructed_object_variants_entity_cfg,
     table_entity_cfg,
 )
+from orcs.core.bases import PROFILES
 from orcs.core.data.retargeted import DEFAULT_OBJECT_NAMES as _DEFAULT_OBJECT_NAMES
 from orcs.core.data.retargeted import EXCLUDE_MOTIONS as _EXCLUDE_MOTIONS
 from orcs.core.data.seeds import SeedMotion
@@ -56,7 +56,7 @@ from orcs.tasks.uolm.mdp.commands import (
     SmplSeedObjectMotionCommandCfg,
 )
 from orcs.tasks.uolm.mdp.demo_loader import get_motion_files_for_objects
-from orcs.tasks.uolm.observation_cfgs import ObsCtx, sonic_obs, tara_obs
+from orcs.tasks.uolm.observation_cfgs import ObsCtx, base_obs, tara_obs
 from orcs.tasks.uolm.robustness import apply_robustness
 from orcs.tasks.uolm.sensors import (
     CONTACT_GRAPH_BODY_NAMES,
@@ -203,13 +203,13 @@ def uolm_env_cfg(
     _bootstrap_motion: tuple[str, str, int] | None = None,
     _object_entity: EntityCfg | None = None,
 ) -> ManagerBasedRlEnvCfg:
-    """THE Orcs-Uolm-AdaptSonic env config factory (SONIC augment layout, MoTr rewards).
+    """THE Orcs-Uolm-Adapt<Base> env config factory (frozen-base augment layout, MoTr rewards).
 
     command_space="robot": object-keyed omni dataset (retargeted G1 clips).
     command_space="smpl":  flat SMPL dataset (data/smpl_motions, single object);
                            rollout-only (rewards/RSI unsupported, PR pending).
 
-    agent="sonic": frozen SONIC base + LoRA adapter (3-stream obs).
+    agent="sonic" | "supermimic": that frozen base + LoRA adapter (3-stream obs).
     agent="tara":  tabula rasa, from-scratch MLP (2-stream obs) — the
                    no-frozen-base baseline. smpl needs the SONIC smpl encoder,
                    so that pairing is rejected.
@@ -224,7 +224,8 @@ def uolm_env_cfg(
                   core, or STRICT_KILL_BODIES + exclude for a task where
                   nothing but the feet should touch down.
     """
-    assert agent in ("sonic", "tara"), f"unknown agent {agent!r}"
+    assert agent in PROFILES, f"unknown agent {agent!r}"
+    profile = PROFILES[agent]
     assert not (agent == "tara" and command_space == "smpl"), (
         "the smpl command space rides the SONIC smpl encoder — no tabula-rasa variant")
 
@@ -261,8 +262,8 @@ def uolm_env_cfg(
             num_envs=1,
             env_spacing=6.0,  # largetable-sized objects need clearance
         ),
-        observations={},  # set by _sonic_obs below
-        actions={},       # set below (SONIC profile)
+        observations={},  # set by base_obs below
+        actions={},       # set below (base profile)
         commands={},
         events={
             "reset_default": EventTermCfg(
@@ -315,7 +316,7 @@ def uolm_env_cfg(
         episode_length_s=10.0,  # overwritten below from the dataset
     )
 
-    # ── SONIC robot + action (flat-hand G1, hip_pitch regroup, MJ-order) ──
+    # ── base robot + action (flat-hand G1, MJ-order; SONIC regroups hip_pitch) ──
     robot = profile.robot_cfg(base=(robot_cfg or get_g1_flat_hand_cfg)())
     cfg.scene.entities["robot"] = robot
     cfg.actions["joint_pos"] = profile.action_cfg(robot)
@@ -409,7 +410,7 @@ def uolm_env_cfg(
     ctx = ObsCtx(obj=obj, p=_p)
     cfg.observations = (
         tara_obs(ctx) if agent == "tara"
-        else sonic_obs(ctx, mode="smpl" if command_space == "smpl" else "g1")
+        else base_obs(ctx, profile, mode="smpl" if command_space == "smpl" else "g1")
     )
 
     if command_space == "smpl":
@@ -570,7 +571,7 @@ def uolm_smpl_env_cfg(
     )
 
     ctx = ObsCtx(obj=obj, p=p)
-    cfg.observations = sonic_obs(ctx, mode="smpl", include_contact=False)
+    cfg.observations = base_obs(ctx, PROFILES["sonic"], mode="smpl", include_contact=False)
 
     # Re-apply after replacing the motion command and observation groups. The
     # SMPL command uses clip-start object pose noise but deliberately has no

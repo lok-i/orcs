@@ -2,11 +2,11 @@
 
 One place for every uolm-owned observation group and the atomic term bundles they
 share, so an experiment is a re-pick of groups, never a re-plumb. The frozen-base
-streams (`policy`, `tokenizer`) come from `mocke.sonic.profile` — that is the WBC
-contract and orcs never redefines it. Everything downstream of the frozen base is
+streams (`policy`, `tokenizer`) come from the frozen base's mocke profile — that is
+the WBC contract and orcs never redefines it. Everything downstream of the frozen base is
 here:
 
-    [base]      policy + tokenizer streams          — mocke (frozen SONIC contract)
+    [base]      policy + tokenizer streams          — mocke (frozen-base contract)
     [adapter]   AUGMENTATION (object kin + sys1 cmd) — this file
     [critic]    privileged full state               — this file
 
@@ -17,10 +17,10 @@ A consumer that wants a different feedback modality (e.g. vision) swaps ONE grou
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from types import ModuleType
 
 from mjlab.managers.observation_manager import ObservationGroupCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
-from mocke.sonic import profile
 
 from orcs.assets import OBJECT_BODY_NAME
 from orcs.core.obs import (
@@ -136,23 +136,6 @@ def object_identity_terms(p: dict, obj: SceneEntityCfg, *, desc: bool = False) -
 # The named groups
 # ---------------------------------------------------------------------------
 
-def policy_group() -> ObservationGroupCfg:
-    """The frozen SONIC decoder's proprio stream (history-10, no odometry by
-    construction). Term set owned by mocke.
-
-    Assembled CLEAN; `orcs.core.obs.apply_obs_noise` stamps the sensor noise
-    post-assembly, so one table covers this group and a consumer's own deployed
-    streams from one edit. `corrupt=True` here used to be a lie in the other
-    direction — the flag was on while every term's `.noise` was None.
-    """
-    return _grp(profile.policy_obs_terms())
-
-
-def tokenizer_groups(mode: str = "g1", command_name: str = "motion") -> dict:
-    """The frozen SONIC encoder's reference-window stream. Owned by mocke."""
-    return profile.extra_obs_groups(command_name, mode=mode)
-
-
 def augmentation_group(
     c: ObsCtx,
     *,
@@ -245,17 +228,18 @@ def tracking_ref_terms(p: dict) -> dict:
 # Agent layouts — one per agent architecture
 # ---------------------------------------------------------------------------
 
-def sonic_obs(
-    c: ObsCtx, mode: str = "g1", *, include_contact: bool = True
+def base_obs(
+    c: ObsCtx, profile: ModuleType, mode: str = "g1", *, include_contact: bool = True
 ) -> dict[str, ObservationGroupCfg]:
-    """3-stream (frozen base): SONIC policy + tokenizer / augmentation / critic.
+    """3-stream (frozen base): `profile`'s policy + tokenizer / augmentation / critic.
 
     The adapter injects into `augmentation`; the base streams are mocke's
-    contract and must not be touched.
+    contract and must not be touched. `policy` is assembled CLEAN —
+    `orcs.core.obs.apply_obs_noise` stamps sensor noise post-assembly.
     """
     return {
-        "policy": policy_group(),
-        **tokenizer_groups(mode, c.p["command_name"]),
+        "policy": _grp(profile.policy_obs_terms()),
+        **profile.extra_obs_groups(c.p["command_name"], mode=mode),
         "augmentation": augmentation_group(c, include_contact=include_contact),
         "critic": critic_group(c, include_contact=include_contact),
     }

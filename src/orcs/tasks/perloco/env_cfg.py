@@ -1,4 +1,4 @@
-"""PerLoco envs — frozen SONIC WBC adapter over a staged terrain grid.
+"""PerLoco envs — frozen-WBC adapter over a staged terrain grid.
 
 One factory per source, side by side, sharing `_core`. Not one factory with a
 `source=` switch: the sources differ in the things a switch hides (grid axes,
@@ -43,9 +43,9 @@ from mjlab.tasks.manipulation.mdp.terminations import illegal_contact
 from mjlab.tasks.tracking.mdp import rewards as tracking_rewards
 from mjlab.terrains import TerrainEntityCfg
 from mjlab.viewer import ViewerConfig
-from mocke.sonic import profile
 
 from orcs.assets import get_g1_flat_hand_cfg
+from orcs.core.bases import PROFILES
 from orcs.core.data.seeds import SeedMotion
 from orcs.core.obs import apply_obs_noise
 from orcs.core.paths import DATA_ROOT
@@ -57,7 +57,7 @@ from orcs.tasks.perloco.mdp.commands import (
     SmplSeedTerrainMotionCommandCfg,
     TerrainMotionCommandCfg,
 )
-from orcs.tasks.perloco.observation_cfgs import ObsCtx, sonic_obs, tara_obs
+from orcs.tasks.perloco.observation_cfgs import ObsCtx, base_obs, tara_obs
 from orcs.tasks.perloco.roster import Roster, load_roster
 from orcs.tasks.perloco.sensors import (
     GROUND_CONTACT_SENSOR_NAME,
@@ -229,7 +229,8 @@ def _core(
     dataset_root: str | None = None,
 ) -> ManagerBasedRlEnvCfg:
     """The robot, MDP and training domain shared by the terrain sources."""
-    assert agent in ("sonic", "tara"), f"unknown agent {agent!r}"
+    assert agent in PROFILES, f"unknown agent {agent!r}"
+    profile = PROFILES[agent]
     assert command_space in ("robot", "smpl"), f"unknown space {command_space!r}"
     assert not (agent == "tara" and command_space == "smpl"), (
         "the smpl command space IS the SONIC smpl encoder — no tabula-rasa variant")
@@ -346,7 +347,7 @@ def _core(
     # command_space "robot"/"smpl" -> mocke's encoder mode "g1"/"smpl"
     cfg.observations = (
         tara_obs(ctx) if agent == "tara"
-        else sonic_obs(ctx, "smpl" if command_space == "smpl" else "g1"))
+        else base_obs(ctx, profile, "smpl" if command_space == "smpl" else "g1"))
 
     # ── the training domain: robot half only (there is no object here) ──
     apply_robot_robustness(cfg)

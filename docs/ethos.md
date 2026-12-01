@@ -72,7 +72,8 @@ src/orcs/
 │   ├── mdp/      commands (MultiClipMotionCommand) · observations
 │   │             · terminations · events
 │   ├── obs.py    group plumbing + robot-only term bundles
-│   ├── rl.py     PPO runner spine + actor builders
+│   ├── bases.py  frozen-WBC rows: mocke profile · rsl_rl adapter · ckpt
+│   ├── rl.py     PPO runner spine + actor builders (keyed on `bases`)
 │   ├── registry.py per-task registration that degrades, never raises
 │   └── sensors.py  robot<->ground contact + kill-body vocabulary
 ├── assets/       reusable robot/object/support entity and scene cfgs
