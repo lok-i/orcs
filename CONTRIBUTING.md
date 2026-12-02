@@ -8,9 +8,11 @@
 
 - **Points over paragraphs. Tables for comparisons. Links for detail.**
 - Lead with the problem and resulting behavior; describe the final change.
-- Use short phrases, concrete names and direct links to code, docs or upstream PRs.
+- One verb-first phrase per bullet (Fixes, Adds, Removes); concrete names, direct links.
 - State release impact and any required migration; use **None** for no breaking changes.
 - Delete irrelevant template rows and sections; keep small PRs small.
+- Results: one recipe for both columns; name the W&B key, seeds and runs; rank runs by
+  reward against wall-clock, not FPS.
 - Report commands and observed results, including skipped checks and known limits.
 - Keep development history and local debug output out of the description.
 

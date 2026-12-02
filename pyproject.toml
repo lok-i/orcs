@@ -16,6 +16,9 @@ dependencies = [
     "mujoco==3.8.1",
     "mujoco-warp==3.8.1",
     "warp-lang==1.13.0",
+    # mjlab leaves its viewer uncapped (`mjviser>=0.0.14`); 0.0.17 needs `mujoco-core`
+    # 4.x, which installs into the same `mujoco` package as 3.8.1. 0.0.14 = validated.
+    "mjviser==0.0.14",
     "joblib",           # reads SONIC smpl .pkl clips (orcs.tasks.uolm.smpl_data)
     # Capped, not just floored: rsl_rl's WandbLogWriter passes the legacy
     # `Settings(start_method=...)`, which 0.29 turned from a deprecation warning
