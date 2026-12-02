@@ -167,7 +167,9 @@ omissions do not produce import-time warnings.
 2. Task id is `Orcs-<Name>-[<Source>-]<Agent>[-<CommandSpace>]`. The agent is
    **always** an explicit token, so no row's identity depends on knowing the
    default; an adapter agent names its base (`AdaptSonic`, `AdaptSuperMimic`), and
-   `tests/test_registration.py` holds the id, actor and env profile to that base. The SOURCE slot appears only when provenance changes code — reader,
+   `tests/test_registration.py` holds the id, actor and env profile to that base,
+   and sibling `Adapt<Base>` rows to one per-joint exploration sigma (SuperMimic
+   explores at SONIC's band), so a pair ablates the base alone. The SOURCE slot appears only when provenance changes code — reader,
    file format, joint order, conventions (perloco's `OmRe`/`Grail` do; its curb
    vs stair terrains do not, so those are a roster line, not a task).
 3. Add one `import orcs.tasks.<name>` line to `src/orcs/registration.py`.

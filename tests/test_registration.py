@@ -58,6 +58,34 @@ def test_adapter_rows_name_one_base(mod):
         assert (agent.default if agent else "sonic") == base, task_id
 
 
+@pytest.mark.parametrize("mod", TASK_MODULES, ids=lambda m: m.__name__)
+def test_adapter_siblings_explore_alike(mod):
+    """`…-Adapt<Base>` rows of one task explore with the same per-joint sigma, as the
+    base model resolves it, so a sibling pair ablates the frozen base alone."""
+    from rsl_rl.models.sonic_base_model import _std_multiplier
+
+    from orcs.core.bases import action_std
+
+    sigma: dict[str, dict[str, dict[str, float]]] = {}
+    for task_id, _, agent_cfg in mod._TASKS:
+        parts = task_id.split("-")
+        token = next((t for t in parts if t.startswith("Adapt")), None)
+        if token is None:
+            continue
+        base = token.removeprefix("Adapt").lower()
+        band = action_std(base)
+        mult = _std_multiplier(agent_cfg().actor.get("std_scale", 1.0), list(band), len(band))
+        pair = "-".join("*" if t == token else t for t in parts)
+        sigma.setdefault(pair, {})[base] = {
+            j: s * m for (j, s), m in zip(band.items(), mult.tolist(), strict=True)}
+    pairs = {k: v for k, v in sigma.items() if len(v) > 1}
+    assert pairs, "no Adapt<Base> sibling rows to compare"
+    for pair, by_base in pairs.items():
+        ref, *rest = by_base.values()
+        for other in rest:
+            assert other == pytest.approx(ref, rel=1e-6), pair
+
+
 def test_top_level_skip_reasons_aggregate_every_task_module():
     expected = {
         task_id: reason

@@ -29,12 +29,13 @@ Nothing here names an object, a terrain, or a dataset.
 
 from __future__ import annotations
 
+import re
 from functools import partial
 
 from mjlab.rl import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
 from mocke import PRETRAINED_DIR
 
-from orcs.core.bases import BASES, SMPL_CKPT, SONIC_CKPT, SUPERMIMIC_CKPT
+from orcs.core.bases import BASES, SMPL_CKPT, SONIC_CKPT, SUPERMIMIC_CKPT, action_std
 
 __all__ = [
     "SONIC_CKPT", "SMPL_CKPT", "SUPERMIMIC_CKPT", "WBC_CKPT",
@@ -52,7 +53,8 @@ CRITIC_HIDDEN = (512, 256, 128)
 WBC_HIDDEN = (2048, 1024, 512)
 
 # Adapter agents: std FROZEN at the base ckpt's `meta['action_std']`
-# (sonic 0.30-0.50 per dim; supermimic a flat 0.10, its training noise). learn_std=False keeps std_param an nn.Parameter
+# (sonic 0.30-0.50 per dim; supermimic a flat 0.10, its training noise, which its rows
+# re-express at SONIC's band via `explore_like`). learn_std=False keeps std_param an nn.Parameter
 # (requires_grad=False), so the base checkpoint still loads over init_std —
 # but PPO can never inflate it. Empirically (2026-07 runs) a learnable std
 # blows up to ~1.0 within ~1k updates, wrecking base tracking while the LoRA
@@ -111,6 +113,7 @@ def adapter_actor(
     base_checkpoint: str | None = None,
     adapter_obs_group: str = "augmentation",
     std_scale: float | dict[str, float] = 1.0,
+    explore_like: str | None = None,
 ) -> dict:
     """Frozen `base` (a `BASES` key) + zero-init LoRA adapter on its decoder.
 
@@ -131,7 +134,14 @@ def adapter_actor(
     term's `scale` is NOT an alternative — the base's output is calibrated to
     it, and on the wrists it is actuator-bound (5 Nm / kp) anyway, so a larger
     target only saturates.
+
+    `explore_like` (a `BASES` key) reads a scalar `std_scale` against THAT base's
+    per-joint band instead of the row's own: two Adapt<Base> rows of a task then
+    explore alike, and the pair ablates the base alone.
     """
+    if explore_like is not None:
+        own, like = action_std(base), action_std(explore_like)
+        std_scale = {re.escape(j): float(std_scale) * like[j] / s for j, s in own.items()}
     return {
         "class_name": BASES[base].model,
         "distribution_cfg": dict(DIST_BASE_BAND),
@@ -209,7 +219,9 @@ def adapt_agent_cfg(experiment_name: str, *, base: str, **actor) -> RslRlOnPolic
 
 
 adapt_sonic_agent_cfg = partial(adapt_agent_cfg, base="sonic")
-adapt_supermimic_agent_cfg = partial(adapt_agent_cfg, base="supermimic")
+# SuperMimic explores at SONIC's band, so each AdaptSuperMimic row differs from its AdaptSonic
+# sibling in the base alone. Its own flat 0.1 under-explores (Dodge: 29.5 vs 12.8 % hits).
+adapt_supermimic_agent_cfg = partial(adapt_agent_cfg, base="supermimic", explore_like="sonic")
 
 
 def tara_agent_cfg(

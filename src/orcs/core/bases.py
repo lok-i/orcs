@@ -7,13 +7,15 @@ Env factories key `PROFILES` on their `agent`; the agent zoo (`orcs.core.rl`) ke
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from types import ModuleType
 
+import torch
 from mocke import PRETRAINED_DIR
 from mocke.sonic import profile as sonic
 from mocke.supermimic import profile as supermimic
 
-__all__ = ["Base", "BASES", "PROFILES", "SONIC_CKPT", "SMPL_CKPT", "SUPERMIMIC_CKPT"]
+__all__ = ["Base", "BASES", "PROFILES", "SONIC_CKPT", "SMPL_CKPT", "SUPERMIMIC_CKPT", "action_std"]
 
 SONIC_CKPT = str(PRETRAINED_DIR / "sonic/last_ported.pt")
 # untracked — regenerate: python scripts/port_sonic_checkpoint.py --smpl (in mocke)
@@ -36,3 +38,10 @@ BASES: dict[str, Base] = {
 PROFILES: dict[str, ModuleType] = {k: b.profile for k, b in BASES.items()} | {"tara": sonic}
 """Env contract per env-factory `agent`. TaRa rides SONIC's body, so against
 AdaptSonic only the actor differs."""
+
+
+@lru_cache(maxsize=None)
+def action_std(key: str) -> dict[str, float]:
+    """{joint: exploration std} a base's ported ckpt carries in `meta` (mmap: weights stay on disk)."""
+    meta = torch.load(BASES[key].checkpoint, map_location="cpu", mmap=True, weights_only=True)["meta"]
+    return dict(zip(meta["joint_order"], torch.as_tensor(meta["action_std"]).tolist(), strict=True))
