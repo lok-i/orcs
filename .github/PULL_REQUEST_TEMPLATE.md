@@ -1,28 +1,41 @@
-<!-- Follow CONTRIBUTING.md. Delete unused rows/sections and replace placeholders. -->
+<!-- Follow CONTRIBUTING.md. Delete empty sections; one line per bullet. -->
 
 ## Summary
 
-- <Problem solved and resulting behavior>
-- <Other meaningful outcome, if any>
+<Problem → resulting behavior; headline result, if any.> Release impact: <none / patch / minor / major; version>.
 
-Release impact: <patch / minor / major / none; version if applicable>
+## 📊 Results
 
-## Changes
+| Metric (W&B key) | Baseline | This PR | Runs |
+|---|---|---|---|
+| `<key>` | <mean ± std> | <mean ± std> | [base](<wandb>) · [new](<wandb>) |
 
-| Area | Change | Reference |
+Recipe: `<train command>` · <iterations> · <seeds> · <GPU>
+
+## 🐛 Bug Fixes
+
+* Fixes <…>
+
+## ✨ New Features
+
+* Adds <…>
+
+## 🔧 Improvements
+
+* Removes / Simplifies / Bumps <…>
+
+## 📝 Documentation
+
+* `<file>`: <change>
+
+## ⚠️ Breaking Changes
+
+None. <Or: the migration step.>
+
+## ✅ Validation
+
+| Check | Before | After |
 |---|---|---|
-| Behavior | ... | Code / docs |
-| Dependencies | Repo: old SHA → new SHA | Upstream PR / commit |
-| Breaking changes | None, or migration required | Migration guide |
+| <command or scenario> | <result> | <result> |
 
-## Validation
-
-| Check | Result |
-|---|---|
-| Tests | Command · passed/failed |
-| Runtime | Scenario · observed result |
-| Not run | Check · reason |
-
-## Review notes
-
-- <Known limitation or decision needing review>
+Not run: <check · reason>
