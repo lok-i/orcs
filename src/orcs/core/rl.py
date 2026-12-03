@@ -9,7 +9,6 @@ and what differs per agent is which actor. Two tiers:
 
   adapt_agent_cfg(base=)    frozen base + zero-init LoRA on its decoder
     adapt_sonic_agent_cfg / adapt_supermimic_agent_cfg   ...base pre-bound
-  tara_agent_cfg()          from-scratch MLP — the no-frozen-base floor
   sidecar_agent_cfg()       frozen textop WBC + bounded action residual
 
 The frozen bases themselves (model class, ckpt, env contract) are rows in
@@ -42,9 +41,9 @@ __all__ = [
     "CRITIC_HIDDEN", "WBC_HIDDEN",
     "DIST_BASE_BAND", "DIST_LEARNABLE",
     "NUM_STEPS_PER_ENV", "MAX_ITERATIONS", "SAVE_INTERVAL",
-    "runner", "adapter_actor", "sonic_adapter_actor", "mlp_actor", "sidecar_actor",
+    "runner", "adapter_actor", "sonic_adapter_actor", "sidecar_actor",
     "adapt_agent_cfg", "adapt_sonic_agent_cfg", "adapt_supermimic_agent_cfg",
-    "tara_agent_cfg", "sidecar_agent_cfg",
+    "sidecar_agent_cfg",
 ]
 
 WBC_CKPT = str(PRETRAINED_DIR / "textop/model_75000_ported.pt")
@@ -159,18 +158,6 @@ def adapter_actor(
 sonic_adapter_actor = partial(adapter_actor, "sonic")  # vibe's visual rows reuse it verbatim
 
 
-def mlp_actor(hidden_dims: tuple[int, ...] = WBC_HIDDEN) -> RslRlModelCfg:
-    """From-scratch MLP, WBC width so the comparison is architecture-fair:
-    what differs from the adapter row is initialization and what is trainable,
-    not capacity."""
-    return RslRlModelCfg(
-        hidden_dims=hidden_dims,
-        obs_normalization=True,
-        activation="elu",
-        distribution_cfg=dict(DIST_LEARNABLE),
-    )
-
-
 def sidecar_actor(
     *,
     sidecar_hidden_dims: tuple[int, ...] = (512, 256, 128),
@@ -222,21 +209,6 @@ adapt_sonic_agent_cfg = partial(adapt_agent_cfg, base="sonic")
 # SuperMimic explores at SONIC's band, so each AdaptSuperMimic row differs from its AdaptSonic
 # sibling in the base alone. Its own flat 0.1 under-explores (Dodge: 29.5 vs 12.8 % hits).
 adapt_supermimic_agent_cfg = partial(adapt_agent_cfg, base="supermimic", explore_like="sonic")
-
-
-def tara_agent_cfg(
-    experiment_name: str, *, hidden_dims: tuple[int, ...] = WBC_HIDDEN
-) -> RslRlOnPolicyRunnerCfg:
-    """TaRa — tabula rasa, from scratch. The no-frozen-base floor.
-
-    WBC width so the comparison against AdaptSonic is architecture-fair: what
-    differs is initialization and what is trainable, not capacity. Pair it with
-    a 2-stream obs layout — with no frozen base there is no tokenizer stream,
-    so the actor must be handed the motion reference directly.
-    """
-    cfg = runner(experiment_name)
-    cfg.actor = mlp_actor(hidden_dims)
-    return cfg
 
 
 def sidecar_agent_cfg(

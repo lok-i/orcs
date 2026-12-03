@@ -56,7 +56,7 @@ from orcs.tasks.uolm.mdp.commands import (
     SmplSeedObjectMotionCommandCfg,
 )
 from orcs.tasks.uolm.mdp.demo_loader import get_motion_files_for_objects
-from orcs.tasks.uolm.observation_cfgs import ObsCtx, base_obs, tara_obs
+from orcs.tasks.uolm.observation_cfgs import ObsCtx, base_obs
 from orcs.tasks.uolm.robustness import apply_robustness
 from orcs.tasks.uolm.sensors import (
     CONTACT_GRAPH_BODY_NAMES,
@@ -210,9 +210,6 @@ def uolm_env_cfg(
                            rollout-only (rewards/RSI unsupported, PR pending).
 
     agent="sonic" | "supermimic": that frozen base + LoRA adapter (3-stream obs).
-    agent="tara":  tabula rasa, from-scratch MLP (2-stream obs) — the
-                   no-frozen-base baseline. smpl needs the SONIC smpl encoder,
-                   so that pairing is rejected.
 
     Injection points for a downstream consumer (§ethos: adapt, don't fork):
       robot_cfg   the G1 variant to build on — physics is identical across
@@ -226,8 +223,6 @@ def uolm_env_cfg(
     """
     assert agent in PROFILES, f"unknown agent {agent!r}"
     profile = PROFILES[agent]
-    assert not (agent == "tara" and command_space == "smpl"), (
-        "the smpl command space rides the SONIC smpl encoder — no tabula-rasa variant")
 
     names = tuple(object_names or _DEFAULT_OBJECT_NAMES)
     obj = SceneEntityCfg(OBJECT_BODY_NAME)
@@ -408,10 +403,7 @@ def uolm_env_cfg(
 
     # ── obs: 3-stream layout (policy + tokenizer / augmentation / critic) ──
     ctx = ObsCtx(obj=obj, p=_p)
-    cfg.observations = (
-        tara_obs(ctx) if agent == "tara"
-        else base_obs(ctx, profile, mode="smpl" if command_space == "smpl" else "g1")
-    )
+    cfg.observations = base_obs(ctx, profile, mode="smpl" if command_space == "smpl" else "g1")
 
     if command_space == "smpl":
         # Rollout-only for now: rewards + RSI design deferred (frozen base,

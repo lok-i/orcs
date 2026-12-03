@@ -7,8 +7,6 @@ the native robot one.
 
   Orcs-Uolm-AdaptSonic        frozen SONIC base + LoRA adapter. THE task.
   Orcs-Uolm-AdaptSuperMimic   same task over the frozen SuperMimic base.
-  Orcs-Uolm-TaRa             tabula rasa from-scratch MLP — the no-frozen-base
-                             floor to measure the adapter against.
   Orcs-Uolm-AdaptSonic-Smpl   reconstructed chair-flip + selected tire-roll,
                              source SMPL/object rewards, kinematic-retarget RSI.
   Orcs-Uolm-SmallCubeTable-AdaptSonic-Smpl
@@ -37,7 +35,6 @@ from orcs.core.rl import (
     SMPL_CKPT,
     adapt_sonic_agent_cfg,
     adapt_supermimic_agent_cfg,
-    tara_agent_cfg,
 )
 from orcs.tasks.uolm.env_cfg import uolm_env_cfg, uolm_smpl_env_cfg
 
@@ -110,9 +107,6 @@ _TASKS = (
      partial(uolm_env_cfg, agent="supermimic"),
      partial(adapt_supermimic_agent_cfg, "orcs_uolm_supermimic",
              rank=_ADAPTER_RANK, alpha=_ADAPTER_RANK, std_scale=_STD_SCALE)),
-    ("Orcs-Uolm-TaRa",
-     partial(uolm_env_cfg, agent="tara"),
-     partial(tara_agent_cfg, "orcs_uolm_tara")),
     ("Orcs-Uolm-AdaptSonic-Smpl",
      partial(uolm_smpl_env_cfg),
      partial(adapt_sonic_agent_cfg, "orcs_uolm_smpl", base_checkpoint=SMPL_CKPT)),

@@ -196,7 +196,7 @@ def _patch_play_init_agent() -> None:
     "initial" = instantiate the task's ACTUAL agent (actor cfg, base_checkpoint
     and all) but load NO training checkpoint — the freshly constructed policy
     is rolled out. For adapter agents this is the frozen base bit-exact
-    (zero-init LoRA / zero-init sidecar); for TaRa it's the untrained MLP.
+    (zero-init LoRA / zero-init sidecar).
     Unlike ``--agent zero`` (zero ACTIONS), this debugs/visualizes the real
     model stack: obs plumbing, base-ckpt load, normalizers, action heads.
 

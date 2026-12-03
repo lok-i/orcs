@@ -5,9 +5,7 @@
 
 Task ids read `Orcs-<Task>-<Agent>` — the AGENT is always named, never a default
 hiding in a bare id. There is no `<Source>` slot: one threat model, and a
-one-valued axis is not an axis. There is no `-TaRa` floor yet either; the claim
-this task makes is about a frozen base, and a from-scratch row belongs with the
-run that needs it.
+one-valued axis is not an axis.
 
 Registration needs the nominal-stand reference (`orcs-make-nominal`). Absent, it
 is SKIPPED, never raised — an incomplete checkout must not break MJLab discovery

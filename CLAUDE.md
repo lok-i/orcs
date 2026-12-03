@@ -25,7 +25,7 @@ multi-clip command, agents, and critic wherever their mechanics agree. Duplicati
 term is a bug; forcing task semantics into core is also a bug.
 
 **Agents live in `core/rl.py`, never in a task.** `adapt_agent_cfg(base=)` (bound:
-`adapt_sonic_agent_cfg` / `adapt_supermimic_agent_cfg`) / `tara_agent_cfg` / `sidecar_agent_cfg` —
+`adapt_sonic_agent_cfg` / `adapt_supermimic_agent_cfg`) / `sidecar_agent_cfg` —
 a task picks one and names its experiment. Frozen bases are rows in `core/bases.py` (mocke profile,
 rsl_rl adapter, ckpt); env factories read `PROFILES[agent]`, so a base swap has no branch. There is no `rl_cfg.py` under
 any task, and adding one back is how the two definitions of "PPO" start to drift.

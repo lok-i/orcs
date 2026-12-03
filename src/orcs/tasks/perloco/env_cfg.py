@@ -57,7 +57,7 @@ from orcs.tasks.perloco.mdp.commands import (
     SmplSeedTerrainMotionCommandCfg,
     TerrainMotionCommandCfg,
 )
-from orcs.tasks.perloco.observation_cfgs import ObsCtx, base_obs, tara_obs
+from orcs.tasks.perloco.observation_cfgs import ObsCtx, base_obs
 from orcs.tasks.perloco.roster import Roster, load_roster
 from orcs.tasks.perloco.sensors import (
     GROUND_CONTACT_SENSOR_NAME,
@@ -232,8 +232,6 @@ def _core(
     assert agent in PROFILES, f"unknown agent {agent!r}"
     profile = PROFILES[agent]
     assert command_space in ("robot", "smpl"), f"unknown space {command_space!r}"
-    assert not (agent == "tara" and command_space == "smpl"), (
-        "the smpl command space IS the SONIC smpl encoder — no tabula-rasa variant")
     root = Path(dataset_root) if dataset_root else staged_root(source)
 
     cfg = ManagerBasedRlEnvCfg(
@@ -345,9 +343,7 @@ def _core(
 
     ctx = ObsCtx(p=_P)
     # command_space "robot"/"smpl" -> mocke's encoder mode "g1"/"smpl"
-    cfg.observations = (
-        tara_obs(ctx) if agent == "tara"
-        else base_obs(ctx, profile, "smpl" if command_space == "smpl" else "g1"))
+    cfg.observations = base_obs(ctx, profile, "smpl" if command_space == "smpl" else "g1")
 
     # ── the training domain: robot half only (there is no object here) ──
     apply_robot_robustness(cfg)

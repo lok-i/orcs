@@ -35,9 +35,8 @@ BASES: dict[str, Base] = {
     "supermimic": Base(supermimic, "rsl_rl.models.SuperMimicWithAdapterModel", SUPERMIMIC_CKPT),
 }
 
-PROFILES: dict[str, ModuleType] = {k: b.profile for k, b in BASES.items()} | {"tara": sonic}
-"""Env contract per env-factory `agent`. TaRa rides SONIC's body, so against
-AdaptSonic only the actor differs."""
+PROFILES: dict[str, ModuleType] = {k: b.profile for k, b in BASES.items()}
+"""Env contract per env-factory `agent`."""
 
 
 @lru_cache(maxsize=None)

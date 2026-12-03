@@ -43,7 +43,7 @@ from orcs.core.obs import (
 from orcs.tasks.perloco import mdp
 from orcs.tasks.perloco.sensors import SCAN_MAX_DISTANCE, TERRAIN_SCAN_SENSOR_NAME
 
-__all__ = ["ObsCtx", "base_obs", "height_scan_terms", "tara_obs"]
+__all__ = ["ObsCtx", "base_obs", "height_scan_terms"]
 
 
 @dataclass(frozen=True)
@@ -158,27 +158,5 @@ def base_obs(c: ObsCtx, profile: ModuleType, mode: str = "g1") -> dict[str, Obse
         "policy": _grp(profile.policy_obs_terms()),
         **profile.extra_obs_groups(c.p["command_name"], mode=mode),
         "augmentation": augmentation_group(c),
-        "critic": critic_group(c),
-    }
-
-
-def tara_obs(c: ObsCtx) -> dict[str, ObservationGroupCfg]:
-    """2-stream (tabula rasa): policy = everything deployable / critic = privileged.
-
-    No frozen base, so the actor must be handed the motion reference itself —
-    `tracking_ref_terms` is what the WBC's tokenizer stream would otherwise
-    carry. Everything else is the augmentation content flattened into one
-    stream, so the baseline solves the same problem, not a harder one.
-    """
-    return {
-        "policy": _grp({
-            **tracking_ref_terms(c.p),
-            **proprio_terms(),
-            "base_lin_vel": _T(mdp.base_lin_vel),
-            **robot_root_state_terms(),
-            "actions": _T(mdp.last_action),
-            **height_scan_terms(),
-            **robot_motion_cmd_terms(c.p),
-        }),
         "critic": critic_group(c),
     }

@@ -243,28 +243,3 @@ def base_obs(
         "augmentation": augmentation_group(c, include_contact=include_contact),
         "critic": critic_group(c, include_contact=include_contact),
     }
-
-
-def tara_obs(c: ObsCtx) -> dict[str, ObservationGroupCfg]:
-    """2-stream (tabula rasa): policy = everything deployable / critic = privileged.
-
-    No frozen base, so the actor must be handed the motion reference itself —
-    `tracking_ref_terms` is what the WBC's tokenizer stream would otherwise
-    carry. Everything else is the same augmentation content the adapter reads,
-    flattened into one stream — env frame included, or the baseline would be
-    solving a strictly harder problem than the thing it is a baseline for.
-    """
-    return {
-        "policy": _grp({
-            **tracking_ref_terms(c.p),
-            **proprio_terms(),
-            "base_lin_vel": _T(mdp.base_lin_vel),
-            "robot_root_pos_env": _T(mdp.robot_root_pos_env),
-            "actions": _T(mdp.last_action),
-            **object_state_w_terms(c.obj),
-            **object_identity_terms(c.p, c.obj),
-            **object_goal_terms(c.p),
-            **robot_motion_cmd_terms(c.p),
-        }),
-        "critic": critic_group(c),
-    }
