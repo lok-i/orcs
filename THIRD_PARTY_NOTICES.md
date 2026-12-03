@@ -13,6 +13,17 @@ material. Third-party material retains its upstream terms.
 - Citation: Xue Bin Peng, *MimicKit: A Reinforcement Learning Framework for
   Motion Imitation and Control*, arXiv:2510.13794, 2025.
 
+## Third-party assets
+
+`src/orcs/assets/textures/soccer_ball/*.png` (the soccer ball's cube texture) are
+copied unmodified from DeepMind's [dm_control](https://github.com/google-deepmind/dm_control),
+`dm_control/locomotion/soccer/assets/soccer_ball/` at commit
+`03bebdf9eea0cbab480aa4882adbc4184b850835`.
+
+- License: Apache-2.0; see `LICENSES/Apache-2.0.txt`
+- Citation: Yuval Tassa et al., *dm_control: Software and Tasks for Continuous
+  Control*, Software Impacts 6, 2020.
+
 ## Datasets consumed at build time
 
 `orcs-make-bicycle-kick` (`src/orcs/cli/make_bicycle_kick_reference.py`) builds the BicycleKick task's

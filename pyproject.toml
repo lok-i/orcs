@@ -55,6 +55,7 @@ where = ["src"]
 # `pip install git+...` where every PerLoco task silently skips registration.
 [tool.setuptools.package-data]
 "orcs" = ["release.json"]
+"orcs.assets" = ["textures/*/*.png"]
 "orcs.tasks.perloco" = ["rosters/*.toml"]
 "orcs.ego_htr" = ["SKILL.md", "agent_tools.md", "presets/*.json", "patches/*.patch"]
 

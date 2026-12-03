@@ -48,6 +48,16 @@ def test_rosters_ship(wheel):
         assert f"orcs/tasks/perloco/rosters/{r.name}" in names
 
 
+def test_ball_textures_ship(wheel):
+    """The soccer ball's cube faces are read by path at entity build; dropped
+    from a wheel, every BicycleKick env fails to compile its ball."""
+    faces = sorted(REPO.glob("src/orcs/assets/textures/*/*.png"))
+    assert faces, "no textures in the source tree — this test is checking nothing"
+    names = set(wheel.namelist())
+    for f in faces:
+        assert f"orcs/assets/textures/{f.parent.name}/{f.name}" in names
+
+
 def test_release_manifest_ships(wheel):
     assert "orcs/release.json" in set(wheel.namelist())
 
