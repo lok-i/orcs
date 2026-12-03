@@ -45,7 +45,10 @@ training and retargeting tools for privileged humanoid control:
       <a href="docs/ego_htr.md"><img width="360" src="docs/media/egohtr.gif" alt="Orcs-PerLoco-EgoHtr-AdaptSonic: 05 window crossing"></a><br>
       <code>Orcs-PerLoco-EgoHtr-AdaptSonic</code>
     </td>
-    <td></td>
+    <td align="center">
+      <a href="docs/bicycle_kick.md"><img width="360" src="docs/media/bicycle_kick.gif" alt="Orcs-BicycleKick-AdaptSuperMimic"></a><br>
+      <code>Orcs-BicycleKick-AdaptSuperMimic</code>
+    </td>
   </tr>
 </table>
 
