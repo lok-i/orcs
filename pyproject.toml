@@ -11,9 +11,9 @@ authors = [{ name = "Lokesh Krishna", email = "lkrajan@usc.edu" }]
 dependencies = [
     # API compatibility; the top-level application owns exact versions and sources.
     "mjlab>=1.6,<1.7",
-    "mujoco-core[rendering]>=4.0.1,<4.1",
-    "mujoco-warp>=4.0.1,<4.1",
-    "warp-lang>=1.19,<1.20",
+    "mujoco-core[rendering]>=4.1.0,<4.2",
+    "mujoco-warp>=4.1.0,<4.2",
+    "warp-lang>=1.20,<1.21",
     "joblib",           # reads SONIC smpl .pkl clips (orcs.tasks.uolm.smpl_data)
     # rsl_rl still uses Settings(start_method=...), removed in W&B 0.29.
     "wandb>=0.22.3,<0.29",

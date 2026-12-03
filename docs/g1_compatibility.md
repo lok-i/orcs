@@ -3,7 +3,7 @@
 Simulator upgrades preserve the robot used by the frozen SONIC controllers.
 `orcs.assets.g1.flat_hand_spec()` excludes eight coupled ankle-stop tendons added
 between mjlab `11ffee9816e1d0644e538854bfb8dd8acb82ebba` and the pinned
-`d872bfd2b048da657345c07669172fa284b38abf`.
+`a982b2105607524dd5f3567e12ae6cbc325113de`.
 
 The factory validates joint names, coefficients, ranges and limit activation
 before deletion. Unknown or incomplete sets require review. Other tendons,

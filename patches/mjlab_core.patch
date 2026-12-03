@@ -1,5 +1,5 @@
 diff --git a/docs/source/changelog.rst b/docs/source/changelog.rst
-index d31c8ee..6b9b7da 100644
+index 7ef8ad9..c7f662b 100644
 --- a/docs/source/changelog.rst
 +++ b/docs/source/changelog.rst
 @@ -5,6 +5,16 @@ Changelog
@@ -20,7 +20,7 @@ index d31c8ee..6b9b7da 100644
  ^^^^^
  
 diff --git a/pyproject.toml b/pyproject.toml
-index eb66fba..5da1f52 100644
+index eb66fba..c259b47 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -4,7 +4,7 @@ build-backend = "uv_build"
@@ -28,10 +28,21 @@ index eb66fba..5da1f52 100644
  [project]
  name = "mjlab"
 -version = "1.6.0"
-+version = "1.6.0+orcs.20261128"
++version = "1.6.0+orcs.20261202"
  license = "Apache-2.0"
  license-files = ["LICENSE"]
  readme = { file = "README.md", content-type = "text/markdown" }
+@@ -36,8 +36,8 @@ dependencies = [
+   "torch>=2.14.0",
+   "torchrunx>=0.3.4",
+   "warp-lang>=1.15.0",
+-  "mujoco-warp~=4.0.1",
+-  "mujoco-core[rendering]~=4.0.1",
++  "mujoco-warp~=4.1.0",
++  "mujoco-core[rendering]~=4.1.0",
+   "trimesh>=4.8.3",
+   "scipy>=1.15",
+   "viser>=1.1.1",
 @@ -46,7 +46,7 @@ dependencies = [
    "numpy",
    "imageio-ffmpeg<0.8",
@@ -398,7 +409,7 @@ index 88f4cf4..b8a71e2 100644
 +    dst_model.geom_contype[absent] = 0
 +    dst_model.geom_conaffinity[absent] = 0
 diff --git a/src/mjlab/viewer/native/viewer.py b/src/mjlab/viewer/native/viewer.py
-index 57743cb..3946937 100644
+index 57743cb..34f76f9 100644
 --- a/src/mjlab/viewer/native/viewer.py
 +++ b/src/mjlab/viewer/native/viewer.py
 @@ -42,9 +42,11 @@ in one direction only, so the two sources never overwrite each other.
@@ -437,7 +448,7 @@ index 57743cb..3946937 100644
 +    if sys.platform == "darwin":
 +      self.viewer = mujoco.viewer.launch_passive(self.mjm, self.mjd, **viewer_options)
 +    else:
-+      # MuJoCo 4.0.1's public handle cannot join its render thread (#3923).
++      # MuJoCo 4.x's public handle cannot join its render thread (#3923).
 +      # Own that thread so close() finishes before GLFW's atexit cleanup.
 +      mujoco.mj_forward(self.mjm, self.mjd)
 +      handle_return = Queue(maxsize=1)

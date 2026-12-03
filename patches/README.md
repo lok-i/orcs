@@ -25,7 +25,7 @@ factory values unless a CLI override is supplied.
 
 The native viewer owns and joins its render thread before GLFW shutdown,
 working around [MuJoCo #3923](https://github.com/google-deepmind/mujoco/issues/3923).
-This uses MuJoCo 4.0.1's internal launcher; remove it when public handles wait
+This uses MuJoCo 4.x's internal launcher (4.0.1-4.1.0); remove it when public handles wait
 for render cleanup. macOS retains its upstream UI-thread launcher.
 
 Setup applies patches in lock order and records the resulting diff in Git
