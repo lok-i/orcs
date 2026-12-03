@@ -18,6 +18,7 @@ humanoid control on mjlab. It is **not** a task — tasks self-register under `s
 | **UOLM** `tasks/uolm/` | Uni-Object Loco-Manipulation — adapter reads OBJECT kinematics | this file, §UOLM mechanisms |
 | **PerLoco** `tasks/perloco/` | Perceptive Locomotion over staged (terrain, motion) pairs — adapter reads a TERRAIN height scan | [docs/perceptive_locomotion.md](docs/perceptive_locomotion.md), [tasks/perloco/readme.md](src/orcs/tasks/perloco/readme.md) |
 | **Dodge** `tasks/dodge/` | Whole-body evasion — adapter reads BALL kinematics | task package docstring |
+| **BicycleKick** `tasks/bicycle_kick/` | BONES-SEED backflip + ball served onto a leg; LoRA steers it into the goal — adapter reads BALL + GOAL | [docs/bicycle_kick.md](docs/bicycle_kick.md) |
 
 Tasks specialize the `augmentation` observation group while sharing the frozen base,
 multi-clip command, agents, and critic wherever their mechanics agree. Duplicating a shared

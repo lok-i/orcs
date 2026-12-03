@@ -13,6 +13,16 @@ material. Third-party material retains its upstream terms.
 - Citation: Xue Bin Peng, *MimicKit: A Reinforcement Learning Framework for
   Motion Imitation and Control*, arXiv:2510.13794, 2025.
 
+## Datasets consumed at build time
+
+`orcs-make-bicycle-kick` (`src/orcs/cli/make_bicycle_kick_reference.py`) builds the BicycleKick task's
+reference from a user-supplied [BONES-SEED](https://huggingface.co/datasets/bones-studio/seed)
+clip. The resulting clip is BONES-SEED-derived material under BONES-SEED's
+terms. ORCS ships only the builder and never ships, uploads, or logs the
+derived clip; each user regenerates it from their own licensed copy. The
+SuperMimic checkpoint the task adapts (shipped by `mocke`) was trained on
+BONES-SEED; see `mocke`'s notices.
+
 ## Research provenance
 
 The EgoHTR integration patch in `src/orcs/ego_htr/patches/umr_egohtr.patch`

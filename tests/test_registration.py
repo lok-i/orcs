@@ -13,7 +13,7 @@ orcs = pytest.importorskip("orcs")
 
 from mjlab.tasks.registry import list_tasks  # noqa: E402
 
-TASK_MODULES = (orcs.tasks.dodge, orcs.tasks.uolm, orcs.tasks.perloco)
+TASK_MODULES = (orcs.tasks.dodge, orcs.tasks.bicycle_kick, orcs.tasks.uolm, orcs.tasks.perloco)
 
 
 def test_import_is_silent_about_failure():

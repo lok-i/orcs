@@ -74,6 +74,7 @@ orcs-view-terrain = "orcs.cli.view_terrain_motions:main"
 orcs-build-smpl = "orcs.cli.build_smpl_dataset:main"
 orcs-rollout-smpl = "orcs.cli.rollout_smpl:main"
 orcs-make-nominal = "orcs.cli.make_nominal_motion:main"
+orcs-make-bicycle-kick = "orcs.cli.make_bicycle_kick_reference:main"
 orcs-pseudo-retarget = "orcs.cli.pseudo_retarget:main"
 orcs-view-seeds = "orcs.cli.view_seed_motion:main"
 orcs-download-released-models = "orcs.cli.download_released_models:main"
@@ -100,11 +101,13 @@ testpaths = ["tests"]
 norecursedirs = ["dependencies", "data", ".venv"]
 
 # Remote training with raven (github.com/drcl-deploy/raven): a raven slot is a lean checkout
-# (no SMPL), prepped once per commit and checked before any job queues. Jobs `cd "$RAVEN_OUT"`
+# (no SMPL), prepped once per commit and checked before any job queues. Licensed, user-supplied
+# data is exempt from the check: -Smpl rows, and -BicycleKick- rows (built in prep from the host's
+# own BONES-SEED clip at $BONES_SEED_DIR, default ~/.local/share/bones-seed, if present). Jobs `cd "$RAVEN_OUT"`
 # so logs/ and wandb/ land per job, not in the reused checkout.
 [tool.raven]
 prep = "{ [ -x .venv/bin/python ] || uv venv -q --python 3.11 --managed-python --prompt orcs; } && . .venv/bin/activate && bash scripts/setup/sync_deps.sh --no-smpl && bash scripts/setup/sync_data.sh --no-smpl"
-check = ". .venv/bin/activate && python -c 'import mjlab, orcs.registration as r; bad = {k: v for k, v in r.SKIP_REASON.items() if not k.endswith(\"-Smpl\")}; assert not bad, bad'"
+check = ". .venv/bin/activate && python -c 'import mjlab, orcs.registration as r; bad = {k: v for k, v in r.SKIP_REASON.items() if not k.endswith(\"-Smpl\") and \"-BicycleKick-\" not in k}; assert not bad, bad'"
 env = { WANDB_ENTITY = "vbp", XDG_DATA_HOME = "$PWD/.xdg" }  # vbp team; per-slot asset cache
 fingerprint = "git rev-parse HEAD; for d in dependencies/*/; do git -C \"$d\" rev-parse HEAD; done"
 

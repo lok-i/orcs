@@ -60,6 +60,18 @@ if has inhouse; then
     else
         orcs-make-nominal --out "$nominal_root" --device cpu
     fi
+
+    echo
+    echo "=== generate: BicycleKick reference (from YOUR BONES-SEED copy; derived, never shipped) ==="
+    bones="${BONES_SEED_DIR:-$HOME/.local/share/bones-seed}/flip_360_001__A304.npz"
+    kick="${ORCS_DATA_ROOT:-$REPO_ROOT/data}/bicycle_kick_motions/flip_kick/sample0/motion.npz"
+    if [ -f "$kick" ]; then
+        echo "[ KICK OK ] already present"
+    elif [ -f "$bones" ]; then
+        orcs-make-bicycle-kick --source "$bones"
+    else
+        echo "[ KICK -- ] no BONES-SEED clip at $bones: Orcs-BicycleKick-* stays unregistered (set BONES_SEED_DIR)"
+    fi
 fi
 
 sources=()

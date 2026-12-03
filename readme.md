@@ -87,6 +87,10 @@ play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser
 play Orcs-Uolm-AdaptSonic --agent initial --viewer native
 play Orcs-Uolm-AdaptSuperMimic --agent initial --viewer native # any robot-space -AdaptSonic task has a SuperMimic twin
 
+# bicycle kick: build the reference from your own BONES-SEED copy (derived, never redistributed)
+orcs-make-bicycle-kick --source /path/to/bones_seed/flip_360_001__A304.npz
+play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native # standing start, ball served onto the flip
+
 # trained
 play Orcs-PerLoco-OmRe-AdaptSonic --agent trained \
   --checkpoint-file /path/to/checkpoint.pt --viewer native # from local checkpoint
@@ -109,6 +113,7 @@ released checkpoints from [`lkrajan/orcs`](https://huggingface.co/lkrajan/orcs) 
 train Orcs-Uolm-AdaptSonic --env.scene.num-envs 4096
 train Orcs-PerLoco-Grail-AdaptSonic --env.scene.num-envs 4096
 train Orcs-Uolm-AdaptSuperMimic --env.scene.num-envs 4096
+train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096 # docs/bicycle_kick.md
 ```
 
 ## retarget
@@ -168,6 +173,7 @@ ORCS builds on [SONIC](https://nvlabs.github.io/GEAR-SONIC/),
 [DexMachina](https://github.com/MandiZhao/dexmachina),
 [ResMimic](https://resmimic.github.io/),
 [MimicKit](https://github.com/xbpeng/MimicKit),
+[BONES-SEED](https://huggingface.co/datasets/bones-studio/seed),
 [mjlab](https://github.com/mujocolab/mjlab),
 [RSL-RL](https://github.com/leggedrobotics/rsl_rl),
 [EgoHTR](https://huggingface.co/datasets/leggedrobotics/egohtr), and

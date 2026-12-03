@@ -80,6 +80,7 @@ src/orcs/
 ├── assets/       reusable robot/object/support entity and scene cfgs
 ├── tasks/        one self-registering package per task
 │   ├── dodge/    env_cfg · observation_cfgs · mdp/
+│   ├── bicycle_kick/ env_cfg · observation_cfgs · sensors · mdp/ (serve rides the timeline)
 │   ├── perloco/  env_cfg · terrain · terrain_spec · sensors · sources/ · mdp/
 │                 · roster.py + rosters/*.toml (shipped as package-data)
 │   └── uolm/     env_cfg · robustness · sensors · sources/ · mdp/
@@ -156,6 +157,7 @@ omissions do not produce import-time warnings.
 | `uolm` | Uni-Object Loco-Manipulation | retargeted G1, reconstructed human-object motion | `robot`, `smpl` | ✅ native and seed-backed SMPL recipes train |
 | `perloco` | terrain from a height scan | OmniRetarget, GRAIL, EgoHTR | `robot`, `smpl` (GRAIL) | ✅ native and seed-backed SMPL recipes train |
 | `dodge` | whole-body ball evasion | generated nominal stand | `robot` | ✅ adapter task registers and trains |
+| `bicycle_kick` | backflip bicycle kick: steer a served ball into a goal | BONES-SEED backflip (`orcs-make-bicycle-kick`) | `robot` | 🟡 registers, base-only verified; training next |
 | student distillation | oracle → deployable | — | — | ⬜ the next build |
 
 ## 7. adding a task
