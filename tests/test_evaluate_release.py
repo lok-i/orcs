@@ -230,3 +230,12 @@ def test_cli_rejects_invalid_or_unmatched_count_before_gpu_work(count, monkeypat
     assert exc.value.code == 2
     error = capsys.readouterr().err
     assert ("Reference protocol mismatch" if count == "64" else "must be positive") in error
+
+
+def test_json_fingerprint_ignores_float_noise(tmp_path):
+    paths = [tmp_path / "a.json", tmp_path / "b.json"]
+    paths[0].write_text('{"half": [0.4, 0.25], "n": 3}')
+    paths[1].write_text('{"n": 3, "half": [0.40000000000000006, 0.25]}')
+    assert digest(paths[0]) == digest(paths[1])
+    paths[1].write_text('{"half": [0.41, 0.25], "n": 3}')
+    assert digest(paths[0]) != digest(paths[1])

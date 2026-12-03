@@ -58,7 +58,23 @@ def world_roster(labels: list[str], num_envs: int | None = None) -> tuple[list[s
     return [labels[i] for i in indices], indices
 
 
+def _canonical(value):
+    """JSON value with floats at 12 significant digits: staging float noise is not identity."""
+    if isinstance(value, float):
+        return float(f"{value:.12g}") + 0.0
+    if isinstance(value, dict):
+        return {k: _canonical(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_canonical(v) for v in value]
+    return value
+
+
 def digest(path: Path) -> str:
+    # Staging may rewrite a .json with last-ULP float noise across hosts.
+    if path.suffix == ".json":
+        return hashlib.sha256(json.dumps(
+            _canonical(json.loads(path.read_text())), sort_keys=True, separators=(",", ":"),
+            allow_nan=False).encode()).hexdigest()
     # Staging may rewrite a .npz with different ZIP timestamps/compression.
     if path.suffix == ".npz":
         result = hashlib.sha256()
