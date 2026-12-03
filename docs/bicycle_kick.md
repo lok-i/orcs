@@ -52,6 +52,12 @@ Simple on purpose: no ball reference (pre-contact it is ballistic, post-contact 
 path into the net); shaping is wired but off — enable one at a time, with a theory, via `--env.rewards.<term>.weight`. The frozen base scores ~17 % for free at 4 m, so the sparse term is live from
 iteration zero. `aim_miss` is logged either way.
 
+**Budget: 1.5k iterations (row default).** Past ~1.75k the policy regresses while the serve curriculum keeps
+widening: at a FIXED spread (0.5, 1024 episodes) model_1500 scores 80 %, model_3000 46 %. First strike body,
+model_1500 → 3000 (goals): shin 77 → 71, hand/arm 65 → 12, thigh 50 → 9, foot 4 → 9; 24 balls start missing
+the robot. The goal gets rarer, tracking dominates, the adapter drifts back to the flip and forgets its arm and
+thigh strikes. 1.5k reproduces the released recipe exactly (serves reach half spread).
+
 ## 3. scene
 
 | | |
@@ -87,5 +93,5 @@ median fall, so the fall termination (kept: without it the cheapest end state is
 ```bash
 orcs-make-bicycle-kick --source /path/to/bones_seed/flip_360_001__A304.npz   # your BONES-SEED copy; output never leaves your machine
 play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native       # standing start, nominal serve
-train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096
+train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096   # 1.5k iterations by default
 ```

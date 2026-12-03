@@ -16,13 +16,28 @@ from orcs.core.registry import register_all
 from orcs.core.rl import adapt_sonic_agent_cfg, adapt_supermimic_agent_cfg
 from orcs.tasks.bicycle_kick.env_cfg import bicycle_kick_env_cfg
 
+MAX_ITERATIONS = 1500
+"""The policy peaks by ~1-1.75k and then REGRESSES while the serve curriculum keeps widening (3000):
+fixed spread 0.5, 1024 episodes — model_1500 80 % goals, model_3000 46 %. The goal gets rarer, tracking
+dominates, the adapter drifts back to the flip and its arm/thigh strikes are forgotten. 1.5k reproduces the
+released checkpoint exactly (serves reach half spread)."""
+
+
+def _agent(make, experiment: str):
+    def cfg():
+        c = make(experiment)
+        c.max_iterations = MAX_ITERATIONS
+        return c
+    return cfg
+
+
 _TASKS = (
     ("Orcs-BicycleKick-AdaptSonic",
      bicycle_kick_env_cfg,
-     partial(adapt_sonic_agent_cfg, "orcs_bicycle_kick")),
+     _agent(adapt_sonic_agent_cfg, "orcs_bicycle_kick")),
     ("Orcs-BicycleKick-AdaptSuperMimic",
      partial(bicycle_kick_env_cfg, agent="supermimic"),
-     partial(adapt_supermimic_agent_cfg, "orcs_bicycle_kick_supermimic")),
+     _agent(adapt_supermimic_agent_cfg, "orcs_bicycle_kick_supermimic")),
 )
 
 SKIP_REASON: dict[str, str] = register_all(_TASKS)
