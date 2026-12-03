@@ -8,6 +8,7 @@ an encyclopedia** — read the linked docs; do not grow this file with findings.
 | read this | for |
 |---|---|
 | [docs/ethos.md](docs/ethos.md) | what orcs is, the privileged-observation thesis, the `core`/`assets`/`tasks` layer contract + import rules, task slots, how to add a task |
+| [docs/supermimic.md](docs/supermimic.md) | the SuperMimic base: its rows, and what is held equal vs SONIC (σ band, rank rule, capacity) |
 | [readme.md](readme.md) | every command — setup, `play`/`train`, SMPL scripts, lint, env-var overrides |
 
 One-line version: `orcs` (Oracle Robot Control Synthesis) trains privileged/oracle policies for

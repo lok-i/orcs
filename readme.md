@@ -4,9 +4,8 @@
 
 training and retargeting tools for privileged humanoid control:
 
-- LoRA adaptation of frozen [SONIC](https://nvlabs.github.io/GEAR-SONIC/) and [SuperMimic](https://arxiv.org/abs/2610.28480) trackers
+- LoRA adaptation of frozen [SONIC](https://nvlabs.github.io/GEAR-SONIC/) and [SuperMimic](https://supermimic.github.io) trackers
 - kinodynamic retargeting of SMPL motions
-- adapter and experimental *tabula rasa* training
 
 ## tasks
 
@@ -167,7 +166,7 @@ models, datasets, and body-model files retain their upstream terms; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ORCS builds on [SONIC](https://nvlabs.github.io/GEAR-SONIC/),
-[SuperMimic](https://arxiv.org/abs/2610.28480),
+[SuperMimic](https://supermimic.github.io),
 [GRAIL](https://github.com/NVlabs/GRAIL),
 [OmniRetarget](https://omniretarget.github.io/),
 [DexMachina](https://github.com/MandiZhao/dexmachina),

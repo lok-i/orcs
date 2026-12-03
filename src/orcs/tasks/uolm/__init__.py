@@ -101,8 +101,7 @@ _TASKS = (
      partial(uolm_env_cfg),
      partial(adapt_sonic_agent_cfg, "orcs_uolm",
              rank=_ADAPTER_RANK, alpha=_ADAPTER_RANK, std_scale=_STD_SCALE)),
-    # Same LoRA sizing: SuperMimic's decoder also ends in a 29-wide action layer, so
-    # the rank-28 ceiling holds. Same _STD_SCALE: SuperMimic explores at SONIC's band.
+    # Same rank/alpha/std as SONIC: one base swap, nothing else (docs/supermimic.md).
     ("Orcs-Uolm-AdaptSuperMimic",
      partial(uolm_env_cfg, agent="supermimic"),
      partial(adapt_supermimic_agent_cfg, "orcs_uolm_supermimic",
