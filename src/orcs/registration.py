@@ -11,8 +11,8 @@ import it below. Philosophy, layer contract, and roadmap live in
 ``docs/ethos.md``; usage lives in ``readme.md``.
 """
 
-import orcs.tasks.dodge as _dodge
 import orcs.tasks.bicycle_kick as _bicycle_kick
+import orcs.tasks.dodge as _dodge
 import orcs.tasks.perloco as _perloco
 import orcs.tasks.uolm as _uolm
 from orcs.core import deps as _deps
