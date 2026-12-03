@@ -143,8 +143,9 @@ def test_cli_defaults_to_reference_world_count(tmp_path, monkeypatch):
     class ReachedEvaluation(Exception):
         pass
 
-    def evaluate(task, device, count):
+    def evaluate(task, device, count, package):
         assert count == 1024
+        assert package == "orcs"
         raise ReachedEvaluation
 
     monkeypatch.setattr(cli, "provenance", lambda *_: {})
@@ -157,6 +158,38 @@ def test_cli_defaults_to_reference_world_count(tmp_path, monkeypatch):
     report = json.loads(output.read_text())
     assert report["protocol"]["num_envs"] == 1024
     assert all(r["error"].startswith("ReachedEvaluation:") for r in report["tasks"].values())
+
+
+def test_cli_package_selects_manifest_reference_and_checkpoints(tmp_path, monkeypatch):
+    """A consumer's release never mixes with ORCS's reference or checkpoints."""
+    import orcs.cli.evaluate_release as cli
+    import orcs.release
+
+    seen = {"manifest": [], "reference": [], "evaluate": []}
+    real_manifest = orcs.release.release_manifest
+
+    def manifest(package="orcs"):
+        seen["manifest"].append(package)
+        return real_manifest()
+
+    def reference(package):
+        seen["reference"].append(package)
+        return files("orcs")
+
+    def evaluate(task, device, count, package):
+        seen["evaluate"].append(package)
+        raise RuntimeError("stop before GPU work")
+
+    monkeypatch.setattr(orcs.release, "release_manifest", manifest)
+    monkeypatch.setattr(cli, "files", reference)
+    monkeypatch.setattr(cli, "provenance", lambda *_: {})
+    monkeypatch.setattr(cli, "evaluate", evaluate)
+    monkeypatch.setattr(cli.gc, "collect", lambda: None)
+    task = next(iter(real_manifest()["models"]))
+    with pytest.raises(SystemExit):
+        main([task, "--output", str(tmp_path / "report.json")], package="consumer")
+    assert seen == {"manifest": ["consumer"], "reference": ["consumer"],
+                    "evaluate": ["consumer"]}
 
 
 @pytest.mark.parametrize("size", [2, 6, 8, 9])

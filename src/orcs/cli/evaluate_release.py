@@ -1,7 +1,8 @@
-"""Complete-episode regression check for the five released ORCS actors.
+"""Complete-episode regression check for a package's released actors (default: ORCS).
 
 GPU work is deliberately outside pytest. Run this file with an older environment's
 Python to measure that environment without installing or changing its packages.
+`--package` selects whose release manifest and packaged reference are used.
 """
 
 from __future__ import annotations
@@ -203,7 +204,8 @@ def provenance(device: str) -> dict:
             "evaluator_sha256": digest(Path(__file__))}
 
 
-def evaluate(task: str, device: str, num_envs: int | None = None) -> dict:
+def evaluate(task: str, device: str, num_envs: int | None = None,
+             package: str = "orcs") -> dict:
     # mjlab must discover task entry points before ORCS imports task modules.
     import mjlab  # noqa: F401
     import torch
@@ -219,12 +221,13 @@ def evaluate(task: str, device: str, num_envs: int | None = None) -> dict:
     motion_cfg = cfg.commands["motion"]
     tile_keys = list(getattr(motion_cfg, "tile_keys", ()))
     object_names = list(getattr(motion_cfg, "ordered_object_names", None) or ())
+    family = task.split("-")[1].lower()  # Orcs-Dodge-* -> "dodge"
     labels, roster_ids = world_roster(
-        tile_keys or object_names or [f"dodge-{i}" for i in range(8)], num_envs)
+        tile_keys or object_names or [f"{family}-{i}" for i in range(8)], num_envs)
     cfg.scene.num_envs = len(labels)
     cfg.seed = PROTOCOL["seeds"][0]
     agent_cfg = load_rl_cfg(task)
-    checkpoint = ensure_released_model(task)
+    checkpoint = ensure_released_model(task, package=package)
     base = ManagerBasedRlEnv(cfg=cfg, device=device)
     try:
         env = RslRlVecEnvWrapper(base, clip_actions=agent_cfg.clip_actions)
@@ -312,7 +315,7 @@ def evaluate(task: str, device: str, num_envs: int | None = None) -> dict:
                     break
             episodes.extend(batch.finish(batch_cases))
         return {
-            "identity": {"checkpoint_sha256": release_manifest()["models"][task][
+            "identity": {"checkpoint_sha256": release_manifest(package)["models"][task][
                 "checkpoint"]["sha256"], "inputs": inputs, "cases": cases},
             "runs": [episodes],
         }
@@ -320,9 +323,11 @@ def evaluate(task: str, device: str, num_envs: int | None = None) -> dict:
         base.close()
 
 
-def main(argv=None):
+def main(argv=None, *, package: str = "orcs"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task", nargs="?", help="Default: every released task")
+    parser.add_argument("--package", default=package,
+                        help="Release owner: its manifest and packaged reference")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--num-envs", type=int,
                         help="Worlds per task; defaults to the reference's count and must match it")
@@ -338,7 +343,7 @@ def main(argv=None):
 
     from orcs.release import release_manifest
 
-    manifest = release_manifest()
+    manifest = release_manifest(args.package)
     tasks = [args.task] if args.task else list(manifest["models"])
     if set(tasks) - manifest["models"].keys():
         parser.error("Task has no released checkpoint")
@@ -348,7 +353,7 @@ def main(argv=None):
         parser.error("The episode report and reference must have different paths")
     reference = None
     if not args.record_reference:
-        resource = args.reference or files("orcs").joinpath("release_returns.json")
+        resource = args.reference or files(args.package).joinpath("release_returns.json")
         reference = json.loads(resource.read_text())
         if args.num_envs is None:
             args.num_envs = reference["protocol"].get("num_envs")
@@ -380,7 +385,7 @@ def main(argv=None):
             repeats = PROTOCOL["reference_repeats"] if args.record_reference else 1
             for repeat in range(repeats):
                 print(f"[evaluate] {task}: repetition {repeat + 1}/{repeats}", flush=True)
-                current = evaluate(task, args.device, args.num_envs)
+                current = evaluate(task, args.device, args.num_envs, package=args.package)
                 if result is None:
                     result = current
                 else:
