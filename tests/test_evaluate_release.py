@@ -143,9 +143,9 @@ def test_cli_defaults_to_reference_world_count(tmp_path, monkeypatch):
     class ReachedEvaluation(Exception):
         pass
 
-    def evaluate(task, device, count, package):
+    def evaluate(task, device, count, package, configure):
         assert count == 1024
-        assert package == "orcs"
+        assert package == "orcs" and configure is None
         raise ReachedEvaluation
 
     monkeypatch.setattr(cli, "provenance", lambda *_: {})
@@ -176,8 +176,9 @@ def test_cli_package_selects_manifest_reference_and_checkpoints(tmp_path, monkey
         seen["reference"].append(package)
         return files("orcs")
 
-    def evaluate(task, device, count, package):
+    def evaluate(task, device, count, package, configure):
         seen["evaluate"].append(package)
+        seen["configure"] = configure
         raise RuntimeError("stop before GPU work")
 
     monkeypatch.setattr(orcs.release, "release_manifest", manifest)
@@ -187,9 +188,12 @@ def test_cli_package_selects_manifest_reference_and_checkpoints(tmp_path, monkey
     monkeypatch.setattr(cli.gc, "collect", lambda: None)
     task = next(iter(real_manifest()["models"]))
     with pytest.raises(SystemExit):
-        main([task, "--output", str(tmp_path / "report.json")], package="consumer")
+        main([task, "--output", str(tmp_path / "report.json")], package="consumer",
+             configure=print)
     assert seen == {"manifest": ["consumer"], "reference": ["consumer"],
-                    "evaluate": ["consumer"]}
+                    "evaluate": ["consumer"], "configure": print}
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert report["provenance"]["configure"] == repr(print)
 
 
 @pytest.mark.parametrize("size", [2, 6, 8, 9])

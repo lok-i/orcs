@@ -205,7 +205,8 @@ def provenance(device: str) -> dict:
 
 
 def evaluate(task: str, device: str, num_envs: int | None = None,
-             package: str = "orcs") -> dict:
+             package: str = "orcs", configure=None) -> dict:
+    """One repetition of every seed. `configure(cfg)` applies a consumer's run options."""
     # mjlab must discover task entry points before ORCS imports task modules.
     import mjlab  # noqa: F401
     import torch
@@ -218,6 +219,8 @@ def evaluate(task: str, device: str, num_envs: int | None = None,
 
     configure_torch_backends()
     cfg = load_env_cfg(task, play=True)  # Missing registration/data is an error.
+    if configure is not None:
+        configure(cfg)
     motion_cfg = cfg.commands["motion"]
     tile_keys = list(getattr(motion_cfg, "tile_keys", ()))
     object_names = list(getattr(motion_cfg, "ordered_object_names", None) or ())
@@ -323,7 +326,8 @@ def evaluate(task: str, device: str, num_envs: int | None = None,
         base.close()
 
 
-def main(argv=None, *, package: str = "orcs"):
+def main(argv=None, *, package: str = "orcs", configure=None):
+    """`configure(cfg)` (optional) is recorded in provenance, never in the protocol."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task", nargs="?", help="Default: every released task")
     parser.add_argument("--package", default=package,
@@ -377,6 +381,7 @@ def main(argv=None, *, package: str = "orcs"):
     report = {"schema": "orcs.release-returns.v1", "protocol": protocol,
               "release": manifest["revision"], "provenance": provenance(args.device),
               "tasks": {}, "status": "running"}
+    report["provenance"]["configure"] = None if configure is None else repr(configure)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     failed = False
     for task in tasks:
@@ -385,7 +390,8 @@ def main(argv=None, *, package: str = "orcs"):
             repeats = PROTOCOL["reference_repeats"] if args.record_reference else 1
             for repeat in range(repeats):
                 print(f"[evaluate] {task}: repetition {repeat + 1}/{repeats}", flush=True)
-                current = evaluate(task, args.device, args.num_envs, package=args.package)
+                current = evaluate(task, args.device, args.num_envs,
+                                   package=args.package, configure=configure)
                 if result is None:
                     result = current
                 else:
