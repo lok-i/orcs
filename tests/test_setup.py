@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -140,3 +141,11 @@ def test_perloco_setup_keeps_only_body_models_not_grail_code() -> None:
     assert "github.com/NVlabs/GRAIL" not in body
     assert 'for model in NEUTRAL MALE FEMALE' in body
     assert 'SMPLX_${model}.npz' in body
+
+
+def test_perloco_datasets_are_pinned_to_a_revision() -> None:
+    body = (SETUP / "perceptive_locomotion.sh").read_text()
+    for name in ("OMNI_REV", "GRAIL_REV"):
+        assert re.search(rf"^{name}=[0-9a-f]{{40}}$", body, re.M), name
+        assert f'"${name}"' in body
+    assert 'checkout --detach "$rev"' in body
