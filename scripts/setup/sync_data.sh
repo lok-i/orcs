@@ -63,20 +63,8 @@ if has inhouse; then
 
     echo
     echo "=== generate: BicycleKick reference (from YOUR BONES-SEED copy; derived, never shipped) ==="
-    bones="${BONES_SEED_DIR:-$HOME/.local/share/bones-seed}/flip_360_001__A304.npz"
-    kick="${ORCS_DATA_ROOT:-$REPO_ROOT/data}/bicycle_kick_motions/flip_kick/sample0"
-    stale=$(python -c "import json, sys; from orcs.cli.make_bicycle_kick_reference import BUILDER
-try: print(int(json.load(open(sys.argv[1])).get('builder', 0) < BUILDER))
-except FileNotFoundError: print(1)" "$kick/metadata.json")
-    if [ "$stale" = 0 ]; then
-        echo "[ KICK OK ] already present"
-    elif [ -f "$bones" ]; then
-        orcs-make-bicycle-kick --source "$bones"
-    elif [ -f "$kick/motion.npz" ]; then
-        echo "[ KICK !! ] reference predates this builder and no BONES-SEED clip at $bones to rebuild it (set BONES_SEED_DIR)"
-    else
-        echo "[ KICK -- ] no BONES-SEED clip at $bones: Orcs-BicycleKick-* stays unregistered (set BONES_SEED_DIR)"
-    fi
+    orcs-make-bicycle-kick --if-stale \
+        || echo "[ KICK -- ] Orcs-BicycleKick-* stays as is: set BONES_SEED_DIR, or run orcs-make-bicycle-kick --source <your g1.tar.gz> (docs/tasks/bicycle_kick.md#setup)"
 fi
 
 sources=()

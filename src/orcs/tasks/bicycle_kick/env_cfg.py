@@ -74,8 +74,8 @@ def _resolve() -> tuple[str, str]:
         files = scan_flat(bicycle_kick_root())
     except FileNotFoundError as e:
         raise FileNotFoundError(
-            f"{e} — build it with `orcs-make-bicycle-kick` (needs a local BONES-SEED copy; "
-            "the reference is derived from it and is never redistributed)."
+            f"{e} — build it from your own BONES-SEED copy: `orcs-make-bicycle-kick --source <g1.tar.gz>` "
+            "(docs/tasks/bicycle_kick.md#setup; derived, never redistributed)."
         ) from e
     return bicycle_kick_root(), files[0]
 

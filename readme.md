@@ -89,8 +89,8 @@ play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser
 play Orcs-Uolm-AdaptSonic --agent initial --viewer native
 play Orcs-Uolm-AdaptSuperMimic --agent initial --viewer native # any robot-space -AdaptSonic task has a SuperMimic twin
 
-# bicycle kick: build the reference from your own BONES-SEED copy (derived, never redistributed)
-orcs-make-bicycle-kick --source /path/to/bones_seed/flip_360_001__A304.npz
+# bicycle kick: build the reference from your own BONES-SEED g1.tar.gz (docs/tasks/bicycle_kick.md#setup)
+orcs-make-bicycle-kick --source ~/bones-seed/g1.tar.gz # or: BONES_SEED_DIR=~/bones-seed before sync_data.sh
 play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native # standing start, ball served onto the flip
 
 # trained

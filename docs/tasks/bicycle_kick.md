@@ -5,21 +5,35 @@ One BONES-SEED backflip, plus a ball served onto a leg mid-flip. Contact is (alm
 
 ## setup
 
-The reference derives from licensed BONES-SEED data: build it from your own copy; it is never redistributed.
-Until it exists, both `Orcs-BicycleKick-*` rows skip registration (`orcs.tasks.bicycle_kick.SKIP_REASON`).
+The reference is one BONES-SEED clip, and BONES-SEED is licensed per user: orcs never ships it, so get your
+own access. Until the reference exists, both `Orcs-BicycleKick-*` rows skip registration
+(`orcs.tasks.bicycle_kick.SKIP_REASON`).
+
+| # | step | how |
+|---|---|---|
+| 1 | access | accept the [license](https://bones.studio/info/seed-license) on [bones-studio/seed](https://huggingface.co/datasets/bones-studio/seed): academic (non-profit) or startup (< $1M revenue); anyone else asks licensing@bones.studio |
+| 2 | download | the G1 archive only: `g1.tar.gz`, 23.5 GB (the SOMA archives are not needed) |
+| 3 | build | `sync_data.sh` builds it **only if `$BONES_SEED_DIR` is set before it runs**; if it was not (`[ KICK -- ]`), run `orcs-make-bicycle-kick` yourself |
 
 ```bash
-orcs-make-bicycle-kick --source /path/to/bones_seed/flip_360_001__A304.npz   # or: sync_data.sh, if $BONES_SEED_DIR has it
-play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native       # standing start, nominal serve
-train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096            # 1.5k iterations by default
+hf auth login                                     # the HF account that accepted the license
+hf download bones-studio/seed g1.tar.gz --repo-type dataset --local-dir ~/bones-seed
+
+export BONES_SEED_DIR=~/bones-seed                # 3a. before sync: it builds the reference too
+bash scripts/setup/sync_data.sh
+orcs-make-bicycle-kick --source ~/bones-seed/g1.tar.gz   # 3b. sync missed it: same builder, by hand
+                                                         #     (--source: the tar, the clip's .csv, or a dir holding either)
+play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native   # standing start, nominal serve
+train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096        # 1.5k iterations by default
 ```
 
 ```
-BONES-SEED flip_360_001__A304 ──orcs-make-bicycle-kick──► bicycle_kick_motions/flip_kick/sample0
-   reframe (pelvis 0, heading +x)                     motion.npz      (IL, orcs layout)
-   frozen SuperMimic rollout (nominal)                metadata.json   strike frame, legs (knee->foot, both),
-   strike = base's right foot overhead peak                            nominal serve velocity, license
+g1.tar.gz ─stage──► data/boneseed/flip_360_001__A304.csv   only this clip (120 fps, cm, deg); reused on rebuilds
+          ─resample 120 → 50 fps (mjlab, CPU), reframe ──► motion.npz      IL, orcs layout       ┐ bicycle_kick_motions/
+          ─frozen SuperMimic rollout (nominal) ──────────► metadata.json   strike, legs, serve   ┘ flip_kick/sample0/
 ```
+
+Everything under `data/boneseed/` and `bicycle_kick_motions/` is BONES-SEED-derived: keep it on your machine.
 
 ## 1. serve: an arrival state, release derived
 

@@ -28,9 +28,10 @@ copied unmodified from DeepMind's [dm_control](https://github.com/google-deepmin
 
 `orcs-make-bicycle-kick` (`src/orcs/cli/make_bicycle_kick_reference.py`) builds the BicycleKick task's
 reference from a user-supplied [BONES-SEED](https://huggingface.co/datasets/bones-studio/seed)
-clip. The resulting clip is BONES-SEED-derived material under BONES-SEED's
-terms. ORCS ships only the builder and never ships, uploads, or logs the
-derived clip; each user regenerates it from their own licensed copy. The
+clip, which it stages under `data/boneseed/`. The staged clip and the resulting
+reference are BONES-SEED-derived material under BONES-SEED's terms. ORCS ships
+only the builder and never ships, uploads, or logs either; each user regenerates
+them from their own licensed copy. The
 SuperMimic checkpoint the task adapts (shipped by `mocke`) was trained on
 BONES-SEED; see `mocke`'s notices.
 
