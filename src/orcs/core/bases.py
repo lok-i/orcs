@@ -42,5 +42,9 @@ PROFILES: dict[str, ModuleType] = {k: b.profile for k, b in BASES.items()}
 @lru_cache(maxsize=None)
 def action_std(key: str) -> dict[str, float]:
     """{joint: exploration std} a base's ported ckpt carries in `meta` (mmap: weights stay on disk)."""
-    meta = torch.load(BASES[key].checkpoint, map_location="cpu", mmap=True, weights_only=True)["meta"]
+    path = BASES[key].checkpoint
+    try:
+        meta = torch.load(path, map_location="cpu", mmap=True, weights_only=True)["meta"]
+    except (OSError, RuntimeError) as e:
+        raise RuntimeError(f"{path}: no loadable ported checkpoint (a git-lfs pointer? rerun sync_deps.sh)") from e
     return dict(zip(meta["joint_order"], torch.as_tensor(meta["action_std"]).tolist(), strict=True))

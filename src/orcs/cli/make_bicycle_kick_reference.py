@@ -13,6 +13,10 @@
    so a ball meets the leg the base actually produces, not the kinematic one
    (they differ by ~30 cm at the apex: the base under-rotates).
 
+Runs on CPU: mujoco-warp on GPU is run-to-run nondeterministic and this flip is
+bimodal there (strike frame 124 or 125, legs 10 cm apart, ~50/50); serial CPU is
+bit-repeatable, so every user rebuilds the same serve.
+
 **License.** The output is DERIVED from BONES-SEED, whose terms forbid
 redistribution. orcs ships this builder, never the clip: each user regenerates
 it from their own BONES-SEED copy, and it never leaves their machine.
@@ -31,6 +35,8 @@ from orcs.cli._motion_npz import Fk, il_body_names
 from orcs.core.paths import DATA_ROOT
 
 G = 9.81
+BUILDER = 2
+"""Bump when the output changes: `sync_data.sh` rebuilds a reference whose metadata is older."""
 LOB_SPEED_XY, LOB_APEX = 3.0, 0.5
 """Nominal serve: a slow head-on lob dropping in from 0.5 m above (easiest to meet)."""
 
@@ -83,9 +89,10 @@ def base_legs(motion: Path, device: str) -> dict:
     from mjlab.envs import ManagerBasedRlEnv
     from mjlab.rl import RslRlVecEnvWrapper
     from mjlab.utils.lab_api.math import quat_apply
-    from mocke import PRETRAINED_DIR
     from mocke.supermimic.env_cfg import supermimic_tracking_env_cfg
     from rsl_rl.models import SuperMimicBaseModel
+
+    from orcs.core.bases import SUPERMIMIC_CKPT
 
     cfg = supermimic_tracking_env_cfg(motion_file=str(motion), play=True, il_ordered=True)
     cfg.scene.num_envs = 1
@@ -94,7 +101,7 @@ def base_legs(motion: Path, device: str) -> dict:
     env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=device), clip_actions=None)
     obs, _ = env.reset()
     pi = SuperMimicBaseModel(obs=obs, obs_groups={"actor": ["policy"]}, obs_set="actor", output_dim=29,
-                             base_checkpoint=str(PRETRAINED_DIR / "supermimic/actor_ported.pt")).to(device).eval()
+                             base_checkpoint=SUPERMIMIC_CKPT).to(device).eval()
     u = env.unwrapped
     robot, m = u.scene["robot"], u.sim.mj_model
     out = {}
@@ -121,7 +128,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--source", required=True, help="BONES-SEED G1 clip (.npz, mocke bones_csv_to_npz)")
     ap.add_argument("--out", default=str(DATA_ROOT / "bicycle_kick_motions" / "flip_kick" / "sample0"))
-    ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--device", default="cpu", help="cpu: bit-repeatable (GPU rollouts are not)")
     args = ap.parse_args()
 
     src = dict(np.load(args.source))
@@ -138,7 +145,7 @@ def main() -> None:
     u = -v[:2] / max(np.linalg.norm(v[:2]), 1e-6)
     v_in = [float(x) for x in (*(LOB_SPEED_XY * u), -np.sqrt(2 * G * LOB_APEX))]
     meta = dict(
-        name=out.parent.name, source=Path(args.source).name,
+        name=out.parent.name, source=Path(args.source).name, builder=BUILDER,
         license="Derived from BONES-SEED (bones-studio/seed): do NOT redistribute; regenerate with orcs-make-bicycle-kick.",
         frame="pelvis xy at the origin, heading +x at frame 0", fps=st["fps"], frames=len(st["jp_mj"]),
         contact_frame=f, foot="right", strike_from="base rollout (frozen SuperMimic, nominal physics)",

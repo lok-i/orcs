@@ -32,7 +32,8 @@ leg sweep returns it there. Frozen SuperMimic, nominal serve, 128 envs:
 
 Latches per episode: served -> touched (first leg contact; which side) ->
 released (first step the ball is free again: `aim_miss` is taken there, once) and
-scored (ball wholly behind the goal line, inside the net).
+scored (ball wholly behind the goal line, inside the net; served is enough, touched is
+not required, so the frozen base's free goals are the baseline the policy must beat).
 """
 
 from __future__ import annotations

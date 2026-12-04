@@ -3,8 +3,7 @@
 Start simple: tracking (the flip and its landing) is mjlab's, and the one ACTIVE
 task term is the sparse goal. No reference ball: before contact the ball is
 ballistic (nothing to track), and after it any reference would be a designed path
-into the net — exactly what the policy is here to find. The frozen base already
-scores ~17 % for free at 4 m, so the sparse signal is live from iteration zero.
+into the net — exactly what the policy is here to find.
 
 Two shaping terms ship wired at weight 0 (mjlab skips them; the critic's reward
 vector reads 0): switch one on only with a theory for why a run needs it.

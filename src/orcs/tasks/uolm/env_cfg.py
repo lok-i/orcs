@@ -222,6 +222,7 @@ def uolm_env_cfg(
                   nothing but the feet should touch down.
     """
     assert agent in PROFILES, f"unknown agent {agent!r}"
+    assert agent == "sonic" or command_space != "smpl", "the smpl command space is SONIC's SMPL encoder"
     profile = PROFILES[agent]
 
     names = tuple(object_names or _DEFAULT_OBJECT_NAMES)

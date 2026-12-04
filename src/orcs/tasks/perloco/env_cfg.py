@@ -232,6 +232,7 @@ def _core(
     assert agent in PROFILES, f"unknown agent {agent!r}"
     profile = PROFILES[agent]
     assert command_space in ("robot", "smpl"), f"unknown space {command_space!r}"
+    assert agent == "sonic" or command_space != "smpl", "the smpl command space is SONIC's SMPL encoder"
     root = Path(dataset_root) if dataset_root else staged_root(source)
 
     cfg = ManagerBasedRlEnvCfg(

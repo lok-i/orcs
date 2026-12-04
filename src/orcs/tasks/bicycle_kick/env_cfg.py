@@ -2,13 +2,13 @@
 
     bicycle_kick_env_cfg(agent="sonic" | "supermimic", play=False, ...)
 
-The reference is a BONES-SEED backflip (`orcs-make-bicycle-kick`) that the frozen base
-already tracks and lands; near its overhead apex a served ball meets a leg. The
+The reference is a BONES-SEED backflip (`orcs-make-bicycle-kick`); near its overhead
+apex a served ball meets a leg. The
 serve is online and only ever aims at a leg (`mdp.BicycleKickCommand`): contact
 anywhere on it counts, and scoring is the policy's job, never the throw's.
 
 Reward stack, simple on purpose: UOLM's tracking set at half weight (it keeps the
-flip and its marginal landing) + ONE active task term, the sparse goal + orcs's
+flip and its landing) + ONE active task term, the sparse goal + orcs's
 regularizer pair. No ball reference; two shaping terms wired at weight 0 (`mdp.rewards`).
 Terminations: a fall and the clock; the ball never ends an episode.
 """

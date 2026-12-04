@@ -139,6 +139,7 @@ def adapter_actor(
     explore alike, and the pair ablates the base alone.
     """
     if explore_like is not None:
+        assert isinstance(std_scale, (int, float)), "explore_like reads a scalar std_scale, not a per-joint map"
         own, like = action_std(base), action_std(explore_like)
         std_scale = {re.escape(j): float(std_scale) * like[j] / s for j, s in own.items()}
     return {

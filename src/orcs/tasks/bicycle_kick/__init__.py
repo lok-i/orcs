@@ -4,7 +4,6 @@
   Orcs-BicycleKick-AdaptSuperMimic    the same over the frozen SuperMimic base
 
 One reference (a BONES-SEED backflip, `orcs-make-bicycle-kick`), so no `<Source>` slot.
-The pair ablates the base alone: SuperMimic lands this flip, SONIC does not.
 Absent reference -> SKIPPED, never raised:
 
     python -c "import mjlab, orcs; print(orcs.tasks.bicycle_kick.SKIP_REASON)"
