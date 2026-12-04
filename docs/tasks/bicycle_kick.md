@@ -13,24 +13,23 @@ own access. Until the reference exists, both `Orcs-BicycleKick-*` rows skip regi
 |---|---|---|
 | 1 | access | accept the [license](https://bones.studio/info/seed-license) on [bones-studio/seed](https://huggingface.co/datasets/bones-studio/seed): academic (non-profit) or startup (< $1M revenue); anyone else asks licensing@bones.studio |
 | 2 | download | the G1 archive only: `g1.tar.gz`, 23.5 GB (the SOMA archives are not needed) |
-| 3 | build | `sync_data.sh` builds it **only if `$BONES_SEED_DIR` is set before it runs**; if it was not (`[ KICK -- ]`), run `orcs-make-bicycle-kick` yourself |
+| 3 | place | extract ONE clip, `flip_360_001__A304.csv`, into `data/boneseed/` |
+| 4 | build | `sync_data.sh` builds the reference when the clip is in place; else run `orcs-make-bicycle-kick` |
 
 ```bash
 hf auth login                                     # the HF account that accepted the license
 hf download bones-studio/seed g1.tar.gz --repo-type dataset --local-dir ~/bones-seed
-
-export BONES_SEED_DIR=~/bones-seed                # 3a. before sync: it builds the reference too
-bash scripts/setup/sync_data.sh
-orcs-make-bicycle-kick --source ~/bones-seed/g1.tar.gz   # 3b. sync missed it: same builder, by hand
-                                                         #     (--source: the tar, the clip's .csv, or a dir holding either)
+mkdir -p data/boneseed && tar -xzOf ~/bones-seed/g1.tar.gz --wildcards --occurrence=1 \
+    '*/flip_360_001__A304.csv' > data/boneseed/flip_360_001__A304.csv
+orcs-make-bicycle-kick                            # or: bash scripts/setup/sync_data.sh
 play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native   # standing start, nominal serve
 train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096        # 1.5k iterations by default
 ```
 
 ```
-g1.tar.gz ─stage──► data/boneseed/flip_360_001__A304.csv   only this clip (120 fps, cm, deg); reused on rebuilds
-          ─resample 120 → 50 fps (mjlab, CPU), reframe ──► motion.npz      IL, orcs layout       ┐ bicycle_kick_motions/
-          ─frozen SuperMimic rollout (nominal) ──────────► metadata.json   strike, legs, serve   ┘ flip_kick/sample0/
+data/boneseed/flip_360_001__A304.csv   (120 fps, cm, deg)
+  ─resample 120 → 50 fps (mjlab, CPU), reframe ──► motion.npz      IL, orcs layout       ┐ bicycle_kick_motions/
+  ─frozen SuperMimic rollout (nominal) ──────────► metadata.json   strike, legs, serve   ┘ flip_kick/sample0/
 ```
 
 Everything under `data/boneseed/` and `bicycle_kick_motions/` is BONES-SEED-derived: keep it on your machine.

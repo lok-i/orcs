@@ -33,12 +33,14 @@ from orcs.core.obs import (
     T as _T,
 )
 from orcs.core.obs import (
-    grp as _grp,
-)
-from orcs.core.obs import (
+    base_streams,
     proprio_terms,
     robot_root_state_terms,
     robot_root_twist_cmd_terms,
+    tracking_ref_terms,
+)
+from orcs.core.obs import (
+    grp as _grp,
 )
 from orcs.tasks.perloco import mdp
 from orcs.tasks.perloco.sensors import SCAN_MAX_DISTANCE, TERRAIN_SCAN_SENSOR_NAME
@@ -82,15 +84,6 @@ def robot_motion_cmd_terms(p: dict) -> dict:
     this is the shared half by itself and NOT a narrower copy of uolm's.
     """
     return robot_root_twist_cmd_terms(p)
-
-
-def tracking_ref_terms(p: dict) -> dict:
-    """The motion reference an actor needs when no frozen base supplies it."""
-    return {
-        "command": _T(mdp.generated_commands, p),
-        "motion_anchor_pos_b": _T(mdp.motion_anchor_pos_b_future, p),
-        "motion_anchor_ori_b": _T(mdp.motion_anchor_ori_b_future, p),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -155,8 +148,7 @@ def base_obs(c: ObsCtx, profile: ModuleType, mode: str = "g1") -> dict[str, Obse
     mode="g1" reads the retargeted G1 clip, "smpl" the human it came from (SONIC only).
     """
     return {
-        "policy": _grp(profile.policy_obs_terms()),
-        **profile.extra_obs_groups(c.p["command_name"], mode=mode),
+        **base_streams(profile, c.p["command_name"], mode),
         "augmentation": augmentation_group(c),
         "critic": critic_group(c),
     }

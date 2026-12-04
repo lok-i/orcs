@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 from functools import lru_cache
+from pathlib import Path
 from typing import Callable
 
 from mjlab.entity import EntityCfg
@@ -40,7 +41,7 @@ from orcs.assets import (
     get_g1_flat_hand_cfg,
     goal_entity_cfg,
 )
-from orcs.core.bases import BASES
+from orcs.core.bases import PROFILES
 from orcs.core.data.scan import scan_flat
 from orcs.core.obs import apply_obs_noise
 from orcs.core.paths import DATA_ROOT
@@ -69,14 +70,14 @@ def bicycle_kick_root() -> str:
 
 @lru_cache(maxsize=None)
 def _resolve() -> tuple[str, str]:
-    """(reference dir, its motion.npz) — raises (-> SKIP_REASON) with the fix if absent."""
+    """(reference dir, its motion.npz) — raises (-> SKIP_REASON) with the fix if absent or half-built."""
+    fix = "build it from your own BONES-SEED clip: `orcs-make-bicycle-kick` (docs/tasks/bicycle_kick.md#setup)"
     try:
         files = scan_flat(bicycle_kick_root())
     except FileNotFoundError as e:
-        raise FileNotFoundError(
-            f"{e} — build it from your own BONES-SEED copy: `orcs-make-bicycle-kick --source <g1.tar.gz>` "
-            "(docs/tasks/bicycle_kick.md#setup; derived, never redistributed)."
-        ) from e
+        raise FileNotFoundError(f"{e} — {fix}") from e
+    if not Path(files[0]).with_name("metadata.json").is_file():
+        raise FileNotFoundError(f"{files[0]} has no metadata.json (an interrupted build) — {fix}")
     return bicycle_kick_root(), files[0]
 
 
@@ -105,14 +106,11 @@ def bicycle_kick_env_cfg(
     """Frozen base (`agent`, a `BASES` key) + LoRA: flip, meet the served ball, score.
 
     The goal sits `goal_distance` behind the robot's start (it faces +x, the flip
-    travels -x), mouth toward the robot. 4 m (1024 frozen-base rollouts, nominal serve):
-    17 % of balls go in for free and arrive 0.7 s after the strike — before the
-    median post-strike fall (~1 s), so the fall termination costs no goal credit.
-    At 7 m: 7 % in, 1.3 s, a fifth of them lost to falls. Serve knobs live on the
-    command: `--env.commands.motion.serve.<field>`.
+    travels -x), mouth toward the robot. Serve knobs live on the command:
+    `--env.commands.motion.serve.<field>`.
     """
-    assert agent in BASES, f"unknown agent {agent!r}"
-    profile = BASES[agent].profile
+    assert agent in PROFILES, f"unknown agent {agent!r}"
+    profile = PROFILES[agent]
     motion_dir, motion_file = _resolve()
     goal = mdp.GoalCfg(pos=(-goal_distance, 0.0, 0.0), yaw=math.pi, width=GOAL_X07["width"],
                        height=GOAL_X07["height"], depth=GOAL_X07["depth"])

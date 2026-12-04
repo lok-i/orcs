@@ -64,7 +64,7 @@ if has inhouse; then
     echo
     echo "=== generate: BicycleKick reference (from YOUR BONES-SEED copy; derived, never shipped) ==="
     orcs-make-bicycle-kick --if-stale \
-        || echo "[ KICK -- ] Orcs-BicycleKick-* stays as is: set BONES_SEED_DIR, or run orcs-make-bicycle-kick --source <your g1.tar.gz> (docs/tasks/bicycle_kick.md#setup)"
+        || echo "[ KICK -- ] Orcs-BicycleKick-* stays as is: extract the clip to data/boneseed/, then run orcs-make-bicycle-kick (docs/tasks/bicycle_kick.md#setup)"
 fi
 
 sources=()

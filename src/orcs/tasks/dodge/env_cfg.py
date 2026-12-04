@@ -45,7 +45,7 @@ from mjlab.terrains import TerrainEntityCfg
 from mjlab.viewer import ViewerConfig
 
 from orcs.assets import BALL_BODY_NAME, ball_entity_cfg, get_g1_flat_hand_cfg
-from orcs.core.bases import BASES
+from orcs.core.bases import PROFILES
 from orcs.core.data.scan import scan_flat
 from orcs.core.mdp.commands import MultiClipMotionCommandCfg
 from orcs.core.obs import apply_obs_noise
@@ -127,8 +127,8 @@ def dodge_env_cfg(
     Wide by default: at 1.0 m a 0.5 m sidestep keeps ~78% of the term, so it
     corrects cumulative drift without charging for the evasion itself.
     """
-    assert agent in BASES, f"unknown agent {agent!r}"
-    profile = BASES[agent].profile
+    assert agent in PROFILES, f"unknown agent {agent!r}"
+    profile = PROFILES[agent]
     motion_file, max_clip_len = _resolve()
 
     cfg = ManagerBasedRlEnvCfg(

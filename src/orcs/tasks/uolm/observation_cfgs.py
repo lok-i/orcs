@@ -27,11 +27,12 @@ from orcs.core.obs import (
     T as _T,
 )
 from orcs.core.obs import (
-    grp as _grp,
-)
-from orcs.core.obs import (
+    base_streams,
     proprio_terms,
     robot_root_twist_cmd_terms,
+)
+from orcs.core.obs import (
+    grp as _grp,
 )
 from orcs.core.obs import (
     robot_root_state_terms as _core_root_state,
@@ -215,15 +216,6 @@ def critic_group(c: ObsCtx, *, include_contact: bool = True) -> ObservationGroup
     })
 
 
-def tracking_ref_terms(p: dict) -> dict:
-    """The motion reference an actor needs when no frozen base supplies it."""
-    return {
-        "command": _T(mdp.generated_commands, p),
-        "motion_anchor_pos_b": _T(mdp.motion_anchor_pos_b_future, p),
-        "motion_anchor_ori_b": _T(mdp.motion_anchor_ori_b_future, p),
-    }
-
-
 # ---------------------------------------------------------------------------
 # Agent layouts — one per agent architecture
 # ---------------------------------------------------------------------------
@@ -238,8 +230,7 @@ def base_obs(
     `orcs.core.obs.apply_obs_noise` stamps sensor noise post-assembly.
     """
     return {
-        "policy": _grp(profile.policy_obs_terms()),
-        **profile.extra_obs_groups(c.p["command_name"], mode=mode),
+        **base_streams(profile, c.p["command_name"], mode),
         "augmentation": augmentation_group(c, include_contact=include_contact),
         "critic": critic_group(c, include_contact=include_contact),
     }

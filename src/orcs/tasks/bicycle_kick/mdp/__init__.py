@@ -1,7 +1,7 @@
-"""kick mdp — core's task-blind terms plus the ones that mention a ball or a goal.
+"""bicycle_kick mdp — core's task-blind terms plus the ones that mention a ball or a goal.
 
 `from orcs.core.mdp import *` first, so `mdp.<name>` resolves mjlab's stock
-library, orcs's robot/clip/entity terms, and kick's own from one namespace.
+library, orcs's robot/clip/entity terms, and bicycle_kick's own from one namespace.
 No `events.py`: the serve rides the motion timeline (`commands.BicycleKickCommand`), and
 both resets it needs are the command's RSI.
 """

@@ -13,6 +13,7 @@ out. The visual net (translucent panels + a coarse line mesh) never collides.
 
 from __future__ import annotations
 
+import math
 from typing import Callable
 
 import mujoco
@@ -76,7 +77,6 @@ def goal_entity_cfg(
     mesh: float = 0.35,
 ) -> EntityCfg:
     """A goal whose mouth centre sits at `pos` (env frame), net extending along yaw's +x."""
-    import math
     rot = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
     return EntityCfg(spec_fn=_spec_fn(width, height, depth, post_radius, mesh),
                      init_state=EntityCfg.InitialStateCfg(pos=pos, rot=rot))

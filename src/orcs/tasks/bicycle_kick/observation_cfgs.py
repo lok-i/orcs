@@ -17,12 +17,14 @@ from mjlab.managers.observation_manager import ObservationGroupCfg
 
 from orcs.assets import BALL_BODY_NAME, GOAL_BODY_NAME
 from orcs.core.obs import T as _T
-from orcs.core.obs import grp as _grp
 from orcs.core.obs import (
+    base_streams,
     proprio_terms,
     robot_root_state_terms,
     robot_root_twist_cmd_terms,
+    tracking_ref_terms,
 )
+from orcs.core.obs import grp as _grp
 from orcs.tasks.bicycle_kick import mdp
 
 __all__ = ["ObsCtx", "base_obs", "scene_terms"]
@@ -48,9 +50,7 @@ def augmentation_group(c: ObsCtx) -> ObservationGroupCfg:
 
 def critic_group(c: ObsCtx) -> ObservationGroupCfg:
     return _grp({
-        "command": _T(mdp.generated_commands, c.p),
-        "motion_anchor_pos_b": _T(mdp.motion_anchor_pos_b_future, c.p),
-        "motion_anchor_ori_b": _T(mdp.motion_anchor_ori_b_future, c.p),
+        **tracking_ref_terms(c.p),
         **proprio_terms(),
         "base_lin_vel": _T(mdp.base_lin_vel),
         **robot_root_state_terms(),
@@ -65,8 +65,7 @@ def critic_group(c: ObsCtx) -> ObservationGroupCfg:
 def base_obs(c: ObsCtx, profile: ModuleType) -> dict[str, ObservationGroupCfg]:
     """3-stream (frozen base): `profile`'s policy + tokenizer / augmentation / critic."""
     return {
-        "policy": _grp(profile.policy_obs_terms()),
-        **profile.extra_obs_groups(c.p["command_name"], mode="g1"),
+        **base_streams(profile, c.p["command_name"]),
         "augmentation": augmentation_group(c),
         "critic": critic_group(c),
     }

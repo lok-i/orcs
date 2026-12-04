@@ -1,39 +1,8 @@
 """BicycleKickCommand — the flip reference + a ball served onto its strike, online.
 
-The robot half is the stock multi-clip timeline. The ball rides the SAME
-timeline: its state is analytic in the clip phase, so one term covers both a
-fresh serve and RSI mid-flight. Nothing about the serve looks at the goal, and
-nothing snipes a foot: the throw only has to reach a LEG — contact anywhere on
-it counts; the rest is the policy's.
-
-**Throw = an ARRIVAL state, release derived** (Dodge's lesson: sample the
-window, derive speed). The aim is a point on either leg's knee->foot segment at
-the strike frame t*, as the frozen base realizes it (`metadata.legs`, from
-`orcs-make-bicycle-kick`). At curriculum scale s in [0, 1]:
-
-    aim        p_a = lerp(knee_k, foot_k, a) + R_yaw (0, dy, dz)
-               k ~ {left, right}, a ~ U(0, 1), |dy| <= s lateral, |dz| <= s vertical
-    arrival    t_a = t* + dt                          |dt| <= s timing_s
-    velocity   v_in: horizontal speed, bearing = a CROSS from the struck leg's outside
-               (`cross_deg` off head-on) +- s azimuth, descent angle
-    release    on the EQUIPOTENTIAL band z_s (a thrower's hand):
-               z_s = z_a - v_z tau - g tau^2 / 2  ->  tau,   p_s = p_a - v_in tau - g tau^2 z / 2
-
-At s = 0 the ball arrives ON the base's own leg, so contact — and the task
-reward — happens from iteration zero; s widens it past where the base reaches.
-A cross, not head-on: a head-on ball comes FROM the goal side and the backward
-leg sweep returns it there. Frozen SuperMimic, nominal serve, 128 envs:
-
-    cross_deg   0 (head-on)   45     60     75     90
-    contact     87 %          83 %   84 %   73 %   73 %
-    free goals  27 %           4 %    3 %    3 %    5 %
-
-60 deg keeps contact near-certain and the goal the policy's to earn.
-
-Latches per episode: served -> touched (first leg contact; which side) ->
-released (first step the ball is free again: `aim_miss` is taken there, once) and
-scored (ball wholly behind the goal line, inside the net; served is enough, touched is
-not required, so the frozen base's free goals are the baseline the policy must beat).
+The ball's state is analytic in the clip phase (one term covers a fresh serve and RSI mid-flight), and the
+serve aims only at a leg, never the goal. Throw model and why a cross: docs/tasks/bicycle_kick.md §1.
+Latches per episode: served -> touched -> released (`aim_miss` taken once) and scored (served is enough).
 """
 
 from __future__ import annotations

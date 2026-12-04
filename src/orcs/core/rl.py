@@ -156,7 +156,7 @@ def adapter_actor(
     }
 
 
-sonic_adapter_actor = partial(adapter_actor, "sonic")  # vibe's visual rows reuse it verbatim
+sonic_adapter_actor = partial(adapter_actor, "sonic")  # kept for downstream consumers
 
 
 def sidecar_actor(
@@ -208,7 +208,7 @@ def adapt_agent_cfg(experiment_name: str, *, base: str, **actor) -> RslRlOnPolic
 
 adapt_sonic_agent_cfg = partial(adapt_agent_cfg, base="sonic")
 # SuperMimic explores at SONIC's band, so each AdaptSuperMimic row differs from its AdaptSonic
-# sibling in the base alone. Its own flat 0.1 under-explores (Dodge: 29.5 vs 12.8 % hits).
+# sibling in the base alone (docs/supermimic.md).
 adapt_supermimic_agent_cfg = partial(adapt_agent_cfg, base="supermimic", explore_like="sonic")
 
 

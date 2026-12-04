@@ -1,29 +1,24 @@
-"""Build the BicycleKick reference from YOUR BONES-SEED copy: stage -> resample -> base-realized strike.
+"""Build the BicycleKick reference from YOUR BONES-SEED clip (setup: docs/tasks/bicycle_kick.md).
 
-    orcs-make-bicycle-kick [--source <g1.tar.gz | flip_360_001__A304.csv | a dir holding either>]
+    orcs-make-bicycle-kick [--source data/boneseed/flip_360_001__A304.csv]
 
-1. stage: copy the one clip out of `--source` (else `$BONES_SEED_DIR`) to `<DATA_ROOT>/boneseed/`;
-   a staged clip is reused, so rebuilds need no source;
-2. resample: the G1 CSV (120 fps; cm, extrinsic-xyz deg, MuJoCo joint order) -> 50 fps, mjlab's
+1. resample the G1 CSV (120 fps; cm, extrinsic-xyz deg, MuJoCo joint order) to 50 fps with mjlab's
    resampler; re-frame: pelvis xy at the origin, heading +x at frame 0;
-3. roll the frozen SuperMimic base out on it (nominal physics) and read the STRIKE off that rollout —
-   the frame the right foot peaks overhead — and both legs' knee->foot segments there. The serve aims at
-   those segments, so a ball meets the leg the base actually produces, not the kinematic one (~30 cm apart).
+2. roll the frozen SuperMimic base out on it (nominal physics) and read the STRIKE off that rollout —
+   the frame the right foot peaks overhead — and both legs' knee->foot segments there, so the serve aims
+   at the leg the base actually produces, not the kinematic one.
 
 Writes `<DATA_ROOT>/bicycle_kick_motions/flip_kick/sample0/{motion.npz, metadata.json}`. CPU throughout:
-mujoco-warp on GPU is run-to-run nondeterministic and this flip is bimodal there (strike frame 124 or 125).
+mujoco-warp on GPU is run-to-run nondeterministic.
 
 **License.** Everything written here is DERIVED from BONES-SEED, whose terms forbid redistribution.
-orcs ships this builder, never the clip: each user stages it from their own copy, and it stays on their machine.
+orcs ships this builder, never the clip: each user builds from their own copy, and it stays on their machine.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import shutil
-import tarfile
 from pathlib import Path
 
 import numpy as np
@@ -33,9 +28,8 @@ from orcs.cli._motion_npz import Fk, il_body_names
 from orcs.core.paths import DATA_ROOT
 
 G = 9.81
-CLIP = "flip_360_001__A304"
-STAGE = DATA_ROOT / "boneseed"
-"""The one clip, staged from your BONES-SEED copy (gitignored, never shipped)."""
+CLIP = DATA_ROOT / "boneseed" / "flip_360_001__A304.csv"
+"""The one clip, extracted from your BONES-SEED `g1.tar.gz` (gitignored, never shipped)."""
 BONES_FPS, FPS = 120, 50
 BUILDER = 3
 """Bump when the output changes: `sync_data.sh` rebuilds a reference whose metadata is older."""
@@ -54,35 +48,6 @@ def _qlog(q):
     q = q * np.sign(q[..., :1] + 1e-12)
     n = np.linalg.norm(q[..., 1:], axis=-1, keepdims=True)
     return 2 * np.arctan2(n, q[..., :1]) * q[..., 1:] / np.maximum(n, 1e-12)
-
-
-def stage(source: str | None) -> Path:
-    """Copy the clip out of `source` (else $BONES_SEED_DIR) into STAGE; without `source`, a staged clip wins."""
-    dst = STAGE / f"{CLIP}.csv"
-    if source is None and dst.is_file():
-        return dst
-    root = source or os.environ.get("BONES_SEED_DIR")
-    if not root:
-        raise SystemExit("no BONES-SEED clip: pass --source <g1.tar.gz>, or set $BONES_SEED_DIR "
-                         "(docs/tasks/bicycle_kick.md#setup)")
-    src = Path(root).expanduser()
-    if src.is_dir():
-        src = next(src.rglob(f"{CLIP}.csv"), None) or next(src.rglob("g1.tar.gz"), src)
-    if not src.is_file():
-        raise SystemExit(f"{root}: holds neither {CLIP}.csv nor g1.tar.gz")
-    part = dst.with_suffix(".part")
-    part.parent.mkdir(parents=True, exist_ok=True)
-    if src.suffix == ".csv":
-        shutil.copyfile(src, part)
-    else:
-        with tarfile.open(src, "r|*") as tar:  # streamed: read up to the clip, unpack nothing else
-            m = next((m for m in tar if Path(m.name).name == f"{CLIP}.csv"), None)
-            if m is None:
-                raise SystemExit(f"{src}: no {CLIP}.csv inside")
-            part.write_bytes(tar.extractfile(m).read())
-    part.replace(dst)
-    print(f"[orcs] staged {src} -> {dst}")
-    return dst
 
 
 def load(csv: Path) -> dict:
@@ -174,8 +139,7 @@ def base_legs(motion: Path, device: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--source", help=f"your BONES-SEED g1.tar.gz, {CLIP}.csv, or a dir holding either "
-                    "(default: the staged clip, else $BONES_SEED_DIR)")
+    ap.add_argument("--source", default=str(CLIP), help="the BONES-SEED G1 clip (.csv)")
     ap.add_argument("--out", default=str(DATA_ROOT / "bicycle_kick_motions" / "flip_kick" / "sample0"))
     ap.add_argument("--device", default="cpu", help="cpu: bit-repeatable on one machine (GPU rollouts are not)")
     ap.add_argument("--if-stale", action="store_true", help="skip a reference this builder already wrote")
@@ -186,7 +150,9 @@ def main() -> None:
     if args.if_stale and built.is_file() and json.loads(built.read_text()).get("builder", 0) >= BUILDER:
         print(f"[orcs] bicycle-kick reference up to date (builder {BUILDER}): {out}")
         return
-    csv = stage(args.source)
+    csv = Path(args.source)
+    if not csv.is_file():
+        raise SystemExit(f"no BONES-SEED clip at {csv}: extract it from your g1.tar.gz (docs/tasks/bicycle_kick.md#setup)")
     st = load(csv)
     write_motion(out / "motion.npz", st, args.device)
 

@@ -35,12 +35,14 @@ from orcs.core.obs import (
     T as _T,
 )
 from orcs.core.obs import (
-    grp as _grp,
-)
-from orcs.core.obs import (
+    base_streams,
     proprio_terms,
     robot_root_state_terms,
     robot_root_twist_cmd_terms,
+    tracking_ref_terms,
+)
+from orcs.core.obs import (
+    grp as _grp,
 )
 from orcs.tasks.dodge import mdp
 
@@ -82,15 +84,6 @@ def robot_motion_cmd_terms(p: dict) -> dict:
     """sys1's command stream — the root twist alone (uolm prepends a contact
     schedule; dodge has none staged, so this is the shared half by itself)."""
     return robot_root_twist_cmd_terms(p)
-
-
-def tracking_ref_terms(p: dict) -> dict:
-    """The motion reference an actor needs when no frozen base supplies it."""
-    return {
-        "command": _T(mdp.generated_commands, p),
-        "motion_anchor_pos_b": _T(mdp.motion_anchor_pos_b_future, p),
-        "motion_anchor_ori_b": _T(mdp.motion_anchor_ori_b_future, p),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -149,8 +142,7 @@ def base_obs(c: ObsCtx, profile: ModuleType) -> dict[str, ObservationGroupCfg]:
     the tokenizer's reference window is a held stand, every frame.
     """
     return {
-        "policy": _grp(profile.policy_obs_terms()),
-        **profile.extra_obs_groups(c.p["command_name"], mode="g1"),
+        **base_streams(profile, c.p["command_name"]),
         "augmentation": augmentation_group(c),
         "critic": critic_group(c),
     }
