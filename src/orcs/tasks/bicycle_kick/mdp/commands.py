@@ -201,8 +201,11 @@ class BicycleKickCommand(MultiClipMotionCommand):
             flag[env_ids] = False
         self.side[env_ids], self.aim_miss[env_ids] = -1, MISS_MAX
         flying = (now >= self._t_rel[env_ids]) & (now <= self._t_arr[env_ids])
-        spent = now > self._t_arr[env_ids]  # RSI past this serve's arrival: a landing-only episode
-        self.served[env_ids] = flying | spent
+        # RSI past this serve's arrival: a landing-only episode. Its ball never comes: held parked
+        # (re-parked every step like any waiting ball), not dropped from park height onto the robot.
+        spent = now > self._t_arr[env_ids]
+        self._t_rel[env_ids[spent]] = math.inf
+        self.served[env_ids] = flying
         if flying.any():
             ids = env_ids[flying]
             self._write_ball(ids, *self._ball_state(ids, now[flying]))
