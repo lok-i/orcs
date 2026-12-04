@@ -1,7 +1,7 @@
 {
   "schema": "orcs.release.v1",
   "repo_id": "lkrajan/orcs",
-  "revision": "aa900cc9cd9fdcdc4e5a24020c32ada68be1e4a5",
+  "revision": "4fc0f5caf31a6dab49edd508f5f659bd169b30fa",
   "compatibility": {
     "mocke": "d7e2bbe22fbb93231cc12a738eb2585771081ca6",
     "rsl_rl": "7a28369ae0295a232ff3dad9913e811ee87cf4d0"
@@ -66,19 +66,19 @@
     "Orcs-BicycleKick-AdaptSuperMimic": {
       "checkpoint": {
         "path": "Orcs-BicycleKick-AdaptSuperMimic/checkpoint.pt",
-        "source_name": "model_1500.pt",
-        "iteration": 1500,
+        "source_name": "model_1499.pt",
+        "iteration": 1499,
         "size_bytes": 41714702,
-        "sha256": "7e5d4735ba07f451c3317da22841766cb4824ec16a59d702c2bdb24cb22386c9"
+        "sha256": "49bd3d4a87b4ff57ce9fc298f586d143f03566c1059522ca82e24a56ea171dcc"
       },
-      "source_run": "vbp/bicycle-kick/lmirnw8k",
+      "source_run": "vbp/bicycle-kick/gtrk6w8m",
       "compatibility": {
         "mocke": "ca5d533fe7527a8781da57a927b549eb361f886f",
         "rsl_rl": "b1a6ecefc4b3887b07b8f9b9ebb0ff7044f0d6f0"
       }
     }
   },
-  "status": "published",
+  "status": "candidate; final tag will be created after review",
   "release": "v0.1.2",
-  "review": "https://huggingface.co/lkrajan/orcs/discussions/2"
+  "review": "https://huggingface.co/lkrajan/orcs/discussions/3"
 }

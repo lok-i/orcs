@@ -22,7 +22,7 @@ def test_release_manifest_contract():
     manifest = release.release_manifest()
     assert manifest["repo_id"] == "lkrajan/orcs"
     # Pin the merged model bundle, independent of later main/tag changes.
-    assert manifest["revision"] == "aa900cc9cd9fdcdc4e5a24020c32ada68be1e4a5"
+    assert manifest["revision"] == "4fc0f5caf31a6dab49edd508f5f659bd169b30fa"
     assert manifest["release"] == "v0.1.2"
     assert set(manifest["models"]) == EXPECTED_TASKS
     for task_id, model in manifest["models"].items():
