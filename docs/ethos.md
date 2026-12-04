@@ -157,7 +157,7 @@ omissions do not produce import-time warnings.
 | `uolm` | Uni-Object Loco-Manipulation | retargeted G1, reconstructed human-object motion | `robot`, `smpl` | ✅ native and seed-backed SMPL recipes train |
 | `perloco` | terrain from a height scan | OmniRetarget, GRAIL, EgoHTR | `robot`, `smpl` (GRAIL) | ✅ native and seed-backed SMPL recipes train |
 | `dodge` | whole-body ball evasion | generated nominal stand | `robot` | ✅ adapter task registers and trains |
-| `bicycle_kick` | backflip bicycle kick: steer a served ball into a goal | BONES-SEED backflip (`orcs-make-bicycle-kick`) | `robot` | 🟡 registers, base-only verified; training next |
+| `bicycle_kick` | backflip bicycle kick: steer a served ball into a goal | BONES-SEED backflip (`orcs-make-bicycle-kick`, your own copy) | `robot` | ✅ adapter task registers and trains |
 | student distillation | oracle → deployable | — | — | ⬜ the next build |
 
 ## 7. adding a task
