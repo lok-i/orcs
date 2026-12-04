@@ -101,17 +101,6 @@ egohtr = ["viser", "mjviser", "trimesh", "pillow", "requests", "huggingface-hub"
 testpaths = ["tests"]
 norecursedirs = ["dependencies", "data", ".venv"]
 
-# Remote training with raven (github.com/drcl-deploy/raven): a raven slot is a lean checkout
-# (no SMPL), prepped once per commit and checked before any job queues. Licensed, user-supplied
-# data is exempt from the check: -Smpl rows, and -BicycleKick- rows (built in prep from the host's
-# own BONES-SEED clip at $BONES_SEED_DIR, default ~/.local/share/bones-seed, if present). Jobs `cd "$RAVEN_OUT"`
-# so logs/ and wandb/ land per job, not in the reused checkout.
-[tool.raven]
-prep = "{ [ -x .venv/bin/python ] || uv venv -q --python 3.11 --managed-python --prompt orcs; } && . .venv/bin/activate && bash scripts/setup/sync_deps.sh --no-smpl && bash scripts/setup/sync_data.sh --no-smpl"
-check = ". .venv/bin/activate && python -c 'import mjlab, orcs.registration as r; bad = {k: v for k, v in r.SKIP_REASON.items() if not k.endswith(\"-Smpl\") and \"-BicycleKick-\" not in k}; assert not bad, bad'"
-env = { WANDB_ENTITY = "vbp", XDG_DATA_HOME = "$PWD/.xdg" }  # vbp team; per-slot asset cache
-fingerprint = "git rev-parse HEAD; for d in dependencies/*/; do git -C \"$d\" rev-parse HEAD; done"
-
 [tool.ruff]
 src = ["src"]
 indent-width = 4
