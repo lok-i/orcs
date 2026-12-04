@@ -10,24 +10,17 @@ from __future__ import annotations
 
 import torch
 from mjlab.envs import ManagerBasedRlEnv
-from mjlab.utils.lab_api.math import quat_apply_inverse, yaw_quat
+
+from orcs.core.mdp.observations import entity_pos_b, entity_vel_b
 
 __all__ = ["ball_pos_b", "ball_vel_b", "ball_radius"]
-
-
-def _rel(env: ManagerBasedRlEnv, robot_name: str, ball_name: str):
-    robot, ball = env.scene[robot_name], env.scene[ball_name]
-    yq = yaw_quat(robot.data.root_link_quat_w)
-    return robot, ball, yq
 
 
 def ball_pos_b(
     env: ManagerBasedRlEnv, robot_name: str = "robot", ball_name: str = "ball"
 ) -> torch.Tensor:
     """Ball position relative to the robot root, yaw frame. (B, 3)."""
-    robot, ball, yq = _rel(env, robot_name, ball_name)
-    return quat_apply_inverse(
-        yq, ball.data.root_link_pos_w - robot.data.root_link_pos_w)
+    return entity_pos_b(env, ball_name, robot_name)
 
 
 def ball_vel_b(
@@ -38,9 +31,7 @@ def ball_vel_b(
     Relative, not absolute: closing rate is what the barrier and the evasion are
     about, and it is what a looming cue in an image encodes.
     """
-    robot, ball, yq = _rel(env, robot_name, ball_name)
-    return quat_apply_inverse(
-        yq, ball.data.root_link_lin_vel_w - robot.data.root_link_lin_vel_w)
+    return entity_vel_b(env, ball_name, robot_name)
 
 
 def ball_radius(

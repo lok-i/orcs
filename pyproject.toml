@@ -1,6 +1,6 @@
 [project]
 name = "orcs"
-version = "0.1.1"
+version = "0.1.2"
 description = "Optimize, Retarget, Control Suite — post-training humanoid controllers with privileged observations"
 readme = "readme.md"
 # 3.11, not 3.10: `tomllib` (rosters) is stdlib only from 3.11.
@@ -55,6 +55,7 @@ where = ["src"]
 # `pip install git+...` where every PerLoco task silently skips registration.
 [tool.setuptools.package-data]
 "orcs" = ["release.json"]
+"orcs.assets" = ["textures/*/*.png"]
 "orcs.tasks.perloco" = ["rosters/*.toml"]
 "orcs.ego_htr" = ["SKILL.md", "agent_tools.md", "presets/*.json", "patches/*.patch"]
 
@@ -74,6 +75,7 @@ orcs-view-terrain = "orcs.cli.view_terrain_motions:main"
 orcs-build-smpl = "orcs.cli.build_smpl_dataset:main"
 orcs-rollout-smpl = "orcs.cli.rollout_smpl:main"
 orcs-make-nominal = "orcs.cli.make_nominal_motion:main"
+orcs-make-bicycle-kick = "orcs.cli.make_bicycle_kick_reference:main"
 orcs-pseudo-retarget = "orcs.cli.pseudo_retarget:main"
 orcs-view-seeds = "orcs.cli.view_seed_motion:main"
 orcs-download-released-models = "orcs.cli.download_released_models:main"

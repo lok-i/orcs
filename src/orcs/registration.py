@@ -11,6 +11,7 @@ import it below. Philosophy, layer contract, and roadmap live in
 ``docs/ethos.md``; usage lives in ``readme.md``.
 """
 
+import orcs.tasks.bicycle_kick as _bicycle_kick
 import orcs.tasks.dodge as _dodge
 import orcs.tasks.perloco as _perloco
 import orcs.tasks.uolm as _uolm
@@ -24,6 +25,7 @@ _deps.check()
 
 SKIP_REASON = {
     **_dodge.SKIP_REASON,
+    **_bicycle_kick.SKIP_REASON,
     **_perloco.SKIP_REASON,
     **_uolm.SKIP_REASON,
 }

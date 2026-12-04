@@ -1,7 +1,7 @@
 {
   "schema": "orcs.release.v1",
   "repo_id": "lkrajan/orcs",
-  "revision": "92fa052800ab5bf911b0057132f5dd47b32d7413",
+  "revision": "8d981569b20e09178d687faa8b2eed5d2a3fb96c",
   "compatibility": {
     "mocke": "d7e2bbe22fbb93231cc12a738eb2585771081ca6",
     "rsl_rl": "7a28369ae0295a232ff3dad9913e811ee87cf4d0"
@@ -62,9 +62,23 @@
         "mocke": "b50fb6d11e7616598dec8b444e88c55b559ec87b",
         "rsl_rl": "215b6f4ceda569d2ca39df64dd679b9af15375cb"
       }
+    },
+    "Orcs-BicycleKick-AdaptSuperMimic": {
+      "checkpoint": {
+        "path": "Orcs-BicycleKick-AdaptSuperMimic/checkpoint.pt",
+        "source_name": "model_1499.pt",
+        "iteration": 1499,
+        "size_bytes": 41714702,
+        "sha256": "49bd3d4a87b4ff57ce9fc298f586d143f03566c1059522ca82e24a56ea171dcc"
+      },
+      "source_run": "vbp/bicycle-kick/gtrk6w8m",
+      "compatibility": {
+        "mocke": "ca5d533fe7527a8781da57a927b549eb361f886f",
+        "rsl_rl": "b1a6ecefc4b3887b07b8f9b9ebb0ff7044f0d6f0"
+      }
     }
   },
   "status": "published",
-  "release": "v0.1.1",
-  "review": "https://huggingface.co/lkrajan/orcs/discussions/1"
+  "release": "v0.1.2",
+  "review": "https://huggingface.co/lkrajan/orcs/discussions/3"
 }

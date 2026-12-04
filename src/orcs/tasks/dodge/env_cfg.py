@@ -1,4 +1,4 @@
-"""Dodge env — frozen SONIC WBC adapter over a NOMINAL STAND reference.
+"""Dodge env — frozen-WBC adapter over a NOMINAL STAND reference.
 
 A ball is thrown at a standing humanoid, which must avoid contact on every body
 link while staying upright. One factory:
@@ -43,16 +43,16 @@ from mjlab.tasks.manipulation.mdp.terminations import illegal_contact
 from mjlab.tasks.tracking.mdp import rewards as tracking_rewards
 from mjlab.terrains import TerrainEntityCfg
 from mjlab.viewer import ViewerConfig
-from mocke.sonic import profile
 
 from orcs.assets import BALL_BODY_NAME, ball_entity_cfg, get_g1_flat_hand_cfg
+from orcs.core.bases import PROFILES
 from orcs.core.data.scan import scan_flat
 from orcs.core.mdp.commands import MultiClipMotionCommandCfg
 from orcs.core.obs import apply_obs_noise
 from orcs.core.paths import DATA_ROOT
 from orcs.core.robustness import apply_robot_robustness, strip_domain
 from orcs.tasks.dodge import mdp
-from orcs.tasks.dodge.observation_cfgs import ObsCtx, sonic_obs
+from orcs.tasks.dodge.observation_cfgs import ObsCtx, base_obs
 from orcs.tasks.dodge.sensors import (
     BALL_CONTACT_SENSOR_NAME,
     DODGE_KILL_BODIES,
@@ -105,6 +105,7 @@ def _resolve() -> tuple[str, int]:
 
 def dodge_env_cfg(
     *,
+    agent: str = "sonic",
     play: bool = False,
     num_steps_per_env: int = 24,
     robot_cfg: Callable[[], EntityCfg] | None = None,
@@ -115,7 +116,7 @@ def dodge_env_cfg(
     station_std: float = 1.0,
     **throw_kw,
 ) -> ManagerBasedRlEnvCfg:
-    """Frozen SONIC + LoRA, standing, dodging a thrown ball.
+    """Frozen base (`agent`, a `BASES` key) + LoRA, standing, dodging a thrown ball.
 
     `**throw_kw` forwards to :class:`~orcs.tasks.dodge.mdp.events.ThrowBall`, so
     the whole threat model (interval, legacy cone/reaction window or camera
@@ -126,6 +127,8 @@ def dodge_env_cfg(
     Wide by default: at 1.0 m a 0.5 m sidestep keeps ~78% of the term, so it
     corrects cumulative drift without charging for the evasion itself.
     """
+    assert agent in PROFILES, f"unknown agent {agent!r}"
+    profile = PROFILES[agent]
     motion_file, max_clip_len = _resolve()
 
     cfg = ManagerBasedRlEnvCfg(
@@ -138,8 +141,8 @@ def dodge_env_cfg(
             num_envs=1,
             env_spacing=2.5,
         ),
-        observations={},  # set by sonic_obs below
-        actions={},       # set below (SONIC profile)
+        observations={},  # set by base_obs below
+        actions={},       # set below (base profile)
         commands={},
         events={
             "reset_default": EventTermCfg(
@@ -173,7 +176,7 @@ def dodge_env_cfg(
         episode_length_s=EPISODE_LENGTH_S,
     )
 
-    # ── SONIC robot + action (flat-hand G1, hip_pitch regroup, MJ-order) ──
+    # ── base robot + action (flat-hand G1, MJ-order; SONIC regroups hip_pitch) ──
     robot = profile.robot_cfg(base=(robot_cfg or get_g1_flat_hand_cfg)())
     cfg.scene.entities["robot"] = robot
     cfg.actions["joint_pos"] = profile.action_cfg(robot)
@@ -238,7 +241,7 @@ def dodge_env_cfg(
         "joint_pos_limits": RewardTermCfg(func=mdp.joint_pos_limits, weight=-1.0),
     }
 
-    cfg.observations = sonic_obs(ObsCtx(p=_P))
+    cfg.observations = base_obs(ObsCtx(p=_P), profile)
 
     # ── the training domain: robot half only (the ball is not manipulated) ──
     apply_robot_robustness(cfg)

@@ -3,7 +3,7 @@
 Read this against `orcs.tasks.uolm.observation_cfgs`: the two differ in ONE
 group, and that is the claim the task exists to test.
 
-    [base]      policy + tokenizer streams   — mocke (frozen SONIC contract)
+    [base]      policy + tokenizer streams   — mocke (frozen-base contract)
     [adapter]   AUGMENTATION                 — uolm: object kinematics
                                                perloco: TERRAIN height scan
     [critic]    privileged full state        — same shape, different extras
@@ -24,26 +24,28 @@ What perloco does NOT carry, and why:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from types import ModuleType
 
 from mjlab.envs import mdp as envs_mdp
 from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg
-from mocke.sonic import profile
 
 from orcs.core.obs import (
     T as _T,
 )
 from orcs.core.obs import (
-    grp as _grp,
-)
-from orcs.core.obs import (
+    base_streams,
     proprio_terms,
     robot_root_state_terms,
     robot_root_twist_cmd_terms,
+    tracking_ref_terms,
+)
+from orcs.core.obs import (
+    grp as _grp,
 )
 from orcs.tasks.perloco import mdp
 from orcs.tasks.perloco.sensors import SCAN_MAX_DISTANCE, TERRAIN_SCAN_SENSOR_NAME
 
-__all__ = ["ObsCtx", "height_scan_terms", "sonic_obs", "tara_obs"]
+__all__ = ["ObsCtx", "base_obs", "height_scan_terms"]
 
 
 @dataclass(frozen=True)
@@ -84,38 +86,9 @@ def robot_motion_cmd_terms(p: dict) -> dict:
     return robot_root_twist_cmd_terms(p)
 
 
-def tracking_ref_terms(p: dict) -> dict:
-    """The motion reference an actor needs when no frozen base supplies it."""
-    return {
-        "command": _T(mdp.generated_commands, p),
-        "motion_anchor_pos_b": _T(mdp.motion_anchor_pos_b_future, p),
-        "motion_anchor_ori_b": _T(mdp.motion_anchor_ori_b_future, p),
-    }
-
-
 # ---------------------------------------------------------------------------
 # The named groups
 # ---------------------------------------------------------------------------
-
-def policy_group() -> ObservationGroupCfg:
-    """The frozen SONIC decoder's proprio stream. Term set owned by mocke.
-
-    Assembled CLEAN; `orcs.core.obs.apply_obs_noise` stamps the sensor noise
-    post-assembly, so one table covers this group and a consumer's own deployed
-    streams from one edit (mocke's `noisy=` flag reaches only this one).
-    """
-    return _grp(profile.policy_obs_terms())
-
-
-def tokenizer_groups(command_name: str = "motion", mode: str = "g1") -> dict:
-    """The frozen SONIC encoder's reference-window stream. Owned by mocke.
-
-    mode="g1" reads the retargeted G1 clip, "smpl" the human it came from —
-    different encoder, different ported ckpt, same group name and same
-    everything downstream.
-    """
-    return profile.extra_obs_groups(command_name, mode=mode)
-
 
 def augmentation_group(c: ObsCtx) -> ObservationGroupCfg:
     """The adapter's conditioning stream — THE extension seam.
@@ -168,33 +141,14 @@ def critic_group(c: ObsCtx) -> ObservationGroupCfg:
 # Agent layouts — one per agent architecture
 # ---------------------------------------------------------------------------
 
-def sonic_obs(c: ObsCtx, mode: str = "g1") -> dict[str, ObservationGroupCfg]:
-    """3-stream (frozen base): SONIC policy + tokenizer / augmentation / critic."""
-    return {
-        "policy": policy_group(),
-        **tokenizer_groups(c.p["command_name"], mode),
-        "augmentation": augmentation_group(c),
-        "critic": critic_group(c),
-    }
+def base_obs(c: ObsCtx, profile: ModuleType, mode: str = "g1") -> dict[str, ObservationGroupCfg]:
+    """3-stream (frozen base): `profile`'s policy + tokenizer / augmentation / critic.
 
-
-def tara_obs(c: ObsCtx) -> dict[str, ObservationGroupCfg]:
-    """2-stream (tabula rasa): policy = everything deployable / critic = privileged.
-
-    No frozen base, so the actor must be handed the motion reference itself —
-    `tracking_ref_terms` is what the WBC's tokenizer stream would otherwise
-    carry. Everything else is the augmentation content flattened into one
-    stream, so the baseline solves the same problem, not a harder one.
+    `policy` is assembled CLEAN (`orcs.core.obs.apply_obs_noise` stamps noise later).
+    mode="g1" reads the retargeted G1 clip, "smpl" the human it came from (SONIC only).
     """
     return {
-        "policy": _grp({
-            **tracking_ref_terms(c.p),
-            **proprio_terms(),
-            "base_lin_vel": _T(mdp.base_lin_vel),
-            **robot_root_state_terms(),
-            "actions": _T(mdp.last_action),
-            **height_scan_terms(),
-            **robot_motion_cmd_terms(c.p),
-        }),
+        **base_streams(profile, c.p["command_name"], mode),
+        "augmentation": augmentation_group(c),
         "critic": critic_group(c),
     }

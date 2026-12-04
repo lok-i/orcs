@@ -4,9 +4,8 @@
 
 training and retargeting tools for privileged humanoid control:
 
-- LoRA adaptation of [SONIC](https://nvlabs.github.io/GEAR-SONIC/)
+- LoRA adaptation of frozen [SONIC](https://nvlabs.github.io/GEAR-SONIC/) and [SuperMimic](https://supermimic.github.io) trackers
 - kinodynamic retargeting of SMPL motions
-- adapter and experimental *tabula rasa* training
 
 ## tasks
 
@@ -46,7 +45,10 @@ training and retargeting tools for privileged humanoid control:
       <a href="docs/ego_htr.md"><img width="360" src="docs/media/egohtr.gif" alt="Orcs-PerLoco-EgoHtr-AdaptSonic: 05 window crossing"></a><br>
       <code>Orcs-PerLoco-EgoHtr-AdaptSonic</code>
     </td>
-    <td></td>
+    <td align="center">
+      <a href="docs/tasks/bicycle_kick.md"><img width="360" src="docs/media/bicycle_kick.gif" alt="Orcs-BicycleKick-AdaptSuperMimic"></a><br>
+      <code>Orcs-BicycleKick-AdaptSuperMimic</code>
+    </td>
   </tr>
 </table>
 
@@ -75,16 +77,21 @@ bash scripts/setup/sync_deps.sh --no-smpl
 bash scripts/setup/sync_data.sh --no-smpl
 ```
 
-`--no-smpl` skips SMPL support as full setup prompts for three licensed SMPL-X model files (details: [PerLoco](docs/perceptive_locomotion.md) · [SMPL retargeting](docs/smpl_retargeting.md)).
+`--no-smpl` skips SMPL support as full setup prompts for three licensed SMPL-X model files (details: [PerLoco](docs/tasks/perloco.md) · [SMPL retargeting](docs/smpl_retargeting.md)).
+
+BicycleKick needs your own BONES-SEED clip: place `flip_360_001__A304.csv` in `data/boneseed/` before `sync_data.sh`, or run `orcs-make-bicycle-kick` after ([setup](docs/tasks/bicycle_kick.md#setup)).
 
 ## play
 
 ```bash
-# release: one policy for rocky ascent + window crossing
-play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser
+# release
+play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser # one policy: rocky ascent + window crossing
+play Orcs-BicycleKick-AdaptSuperMimic --agent release --viewer native # needs your BicycleKick reference (install)
 
 # initial
 play Orcs-Uolm-AdaptSonic --agent initial --viewer native
+play Orcs-Uolm-AdaptSuperMimic --agent initial --viewer native # any robot-space -AdaptSonic task has a SuperMimic twin
+play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native # standing start, ball served onto the flip
 
 # trained
 play Orcs-PerLoco-OmRe-AdaptSonic --agent trained \
@@ -107,6 +114,8 @@ released checkpoints from [`lkrajan/orcs`](https://huggingface.co/lkrajan/orcs) 
 ```bash
 train Orcs-Uolm-AdaptSonic --env.scene.num-envs 4096
 train Orcs-PerLoco-Grail-AdaptSonic --env.scene.num-envs 4096
+train Orcs-Uolm-AdaptSuperMimic --env.scene.num-envs 4096
+train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096 # docs/tasks/bicycle_kick.md
 ```
 
 ## retarget
@@ -160,11 +169,13 @@ models, datasets, and body-model files retain their upstream terms; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ORCS builds on [SONIC](https://nvlabs.github.io/GEAR-SONIC/),
+[SuperMimic](https://supermimic.github.io),
 [GRAIL](https://github.com/NVlabs/GRAIL),
 [OmniRetarget](https://omniretarget.github.io/),
 [DexMachina](https://github.com/MandiZhao/dexmachina),
 [ResMimic](https://resmimic.github.io/),
 [MimicKit](https://github.com/xbpeng/MimicKit),
+[BONES-SEED](https://huggingface.co/datasets/bones-studio/seed),
 [mjlab](https://github.com/mujocolab/mjlab),
 [RSL-RL](https://github.com/leggedrobotics/rsl_rl),
 [EgoHTR](https://huggingface.co/datasets/leggedrobotics/egohtr), and

@@ -6,7 +6,7 @@ keeps terrain tiles paired with their valid clips.
 
 User workflows live in:
 
-- [Perceptive locomotion setup](../../../../docs/perceptive_locomotion.md)
+- [Perceptive locomotion setup](../../../../docs/tasks/perloco.md)
 - [SMPL retargeting and training](../../../../docs/smpl_retargeting.md)
 
 Architecture and package boundaries are documented in

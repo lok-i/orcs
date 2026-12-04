@@ -1,9 +1,11 @@
 """Robot-only observation terms — nothing here names an object or a terrain.
 
-Two families:
+Three families:
 
   privileged robot state   `robot_root_pos_env` — the odometry channel
   sys1 command stream      `robot_root_{lin,ang}_vel_cmd` — SUGAR's {v,w}_cmd_t
+  any entity, robot-relative `entity_{pos,vel}_b` — yaw frame; the entity is
+                           only a scene name: what it IS stays the task's word
 
 plus `unweighted_reward_vector`, which is critic conditioning and reads only
 the reward manager, so it is task-blind by construction.
@@ -18,7 +20,7 @@ from __future__ import annotations
 import torch
 from mjlab.envs import ManagerBasedRlEnv
 from mjlab.managers.scene_entity_config import SceneEntityCfg
-from mjlab.utils.lab_api.math import quat_apply_inverse
+from mjlab.utils.lab_api.math import quat_apply_inverse, yaw_quat
 from mocke.mdp.observations import (  # noqa: F401 — re-exported into `mdp.*`
     motion_anchor_ori_b_future,
     motion_anchor_pos_b_future,
@@ -29,6 +31,8 @@ __all__ = [
     "robot_root_lin_vel_cmd",
     "robot_root_ang_vel_cmd",
     "unweighted_reward_vector",
+    "entity_pos_b",
+    "entity_vel_b",
     # re-exported from mocke: the reference-anchor error is the TRACKING
     # layer's, so every orcs task and every consumer binds ONE implementation.
     "motion_anchor_pos_b_future",
@@ -108,3 +112,28 @@ def unweighted_reward_vector(
                 [rm._term_names.index(t) for t in key], device=env.device)
         vec = vec[:, sel[key]]
     return vec
+
+
+def entity_pos_b(
+    env: ManagerBasedRlEnv, entity_name: str, robot_name: str = "robot"
+) -> torch.Tensor:
+    """Entity root position relative to the robot root, robot YAW frame. (B, 3).
+
+    Yaw, not full body frame: a head camera measures in it too, so a privileged
+    row and a visual row differ in modality, not in frame.
+    """
+    robot, ent = env.scene[robot_name], env.scene[entity_name]
+    return quat_apply_inverse(
+        yaw_quat(robot.data.root_link_quat_w),
+        ent.data.root_link_pos_w - robot.data.root_link_pos_w)
+
+
+def entity_vel_b(
+    env: ManagerBasedRlEnv, entity_name: str, robot_name: str = "robot"
+) -> torch.Tensor:
+    """Entity velocity relative to the robot root, robot YAW frame. (B, 3).
+    Relative: closing rate is what a looming cue encodes."""
+    robot, ent = env.scene[robot_name], env.scene[entity_name]
+    return quat_apply_inverse(
+        yaw_quat(robot.data.root_link_quat_w),
+        ent.data.root_link_lin_vel_w - robot.data.root_link_lin_vel_w)

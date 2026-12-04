@@ -60,6 +60,11 @@ if has inhouse; then
     else
         orcs-make-nominal --out "$nominal_root" --device cpu
     fi
+
+    echo
+    echo "=== generate: BicycleKick reference (from YOUR BONES-SEED copy; derived, never shipped) ==="
+    orcs-make-bicycle-kick --if-stale \
+        || echo "[ KICK -- ] Orcs-BicycleKick-* stays as is: extract the clip to data/boneseed/, then run orcs-make-bicycle-kick (docs/tasks/bicycle_kick.md#setup)"
 fi
 
 sources=()

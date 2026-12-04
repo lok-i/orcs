@@ -18,8 +18,8 @@ from mjlab.utils.noise import UniformNoiseCfg
 from orcs.core import mdp
 
 __all__ = [
-    "T", "grp", "proprio_terms", "robot_root_state_terms",
-    "robot_root_twist_cmd_terms", "OBS_NOISE", "NOISY_GROUPS", "apply_obs_noise",
+    "T", "grp", "base_streams", "proprio_terms", "robot_root_state_terms",
+    "robot_root_twist_cmd_terms", "tracking_ref_terms", "OBS_NOISE", "NOISY_GROUPS", "apply_obs_noise",
 ]
 
 
@@ -62,6 +62,21 @@ def robot_root_state_terms() -> dict:
         "robot_root_pos_env": T(mdp.robot_root_pos_env),
         "robot_root_lin_vel_b": T(mdp.base_lin_vel),
         "robot_root_ang_vel_b": T(mdp.base_ang_vel),
+    }
+
+
+def base_streams(profile, command_name: str = "motion", mode: str = "g1") -> dict[str, ObservationGroupCfg]:
+    """A frozen base's own streams (`policy` + tokenizer), from its mocke `profile`.
+    `policy` is assembled CLEAN; `apply_obs_noise` stamps sensor noise post-assembly."""
+    return {"policy": grp(profile.policy_obs_terms()), **profile.extra_obs_groups(command_name, mode=mode)}
+
+
+def tracking_ref_terms(p: dict) -> dict:
+    """The motion reference (command + future anchor) — the critic's view of what the base tracks."""
+    return {
+        "command": T(mdp.generated_commands, p),
+        "motion_anchor_pos_b": T(mdp.motion_anchor_pos_b_future, p),
+        "motion_anchor_ori_b": T(mdp.motion_anchor_ori_b_future, p),
     }
 
 

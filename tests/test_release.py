@@ -14,6 +14,7 @@ EXPECTED_TASKS = {
     "Orcs-PerLoco-OmRe-AdaptSonic",
     "Orcs-Uolm-AdaptSonic",
     "Orcs-PerLoco-EgoHtr-AdaptSonic",
+    "Orcs-BicycleKick-AdaptSuperMimic",
 }
 
 
@@ -21,8 +22,8 @@ def test_release_manifest_contract():
     manifest = release.release_manifest()
     assert manifest["repo_id"] == "lkrajan/orcs"
     # Pin the merged model bundle, independent of later main/tag changes.
-    assert manifest["revision"] == "92fa052800ab5bf911b0057132f5dd47b32d7413"
-    assert manifest["release"] == "v0.1.1"
+    assert manifest["revision"] == "8d981569b20e09178d687faa8b2eed5d2a3fb96c"
+    assert manifest["release"] == "v0.1.2"
     assert set(manifest["models"]) == EXPECTED_TASKS
     for task_id, model in manifest["models"].items():
         checkpoint = model["checkpoint"]
