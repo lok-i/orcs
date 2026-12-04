@@ -79,6 +79,8 @@ bash scripts/setup/sync_data.sh --no-smpl
 
 `--no-smpl` skips SMPL support as full setup prompts for three licensed SMPL-X model files (details: [PerLoco](docs/tasks/perloco.md) · [SMPL retargeting](docs/smpl_retargeting.md)).
 
+BicycleKick needs your own BONES-SEED clip: place `flip_360_001__A304.csv` in `data/boneseed/` before `sync_data.sh`, or run `orcs-make-bicycle-kick` after ([setup](docs/tasks/bicycle_kick.md#setup)).
+
 ## play
 
 ```bash
@@ -88,9 +90,6 @@ play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser
 # initial
 play Orcs-Uolm-AdaptSonic --agent initial --viewer native
 play Orcs-Uolm-AdaptSuperMimic --agent initial --viewer native # any robot-space -AdaptSonic task has a SuperMimic twin
-
-# bicycle kick: build the reference from your own BONES-SEED clip in data/boneseed/ (docs/tasks/bicycle_kick.md#setup)
-orcs-make-bicycle-kick
 play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native # standing start, ball served onto the flip
 
 # trained
