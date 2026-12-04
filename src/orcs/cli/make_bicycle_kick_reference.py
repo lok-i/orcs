@@ -4,12 +4,10 @@
 
 1. resample the G1 CSV (120 fps; cm, extrinsic-xyz deg, MuJoCo joint order) to 50 fps with mjlab's
    resampler; re-frame: pelvis xy at the origin, heading +x at frame 0;
-2. roll the frozen SuperMimic base out on it (nominal physics) and read the STRIKE off that rollout —
-   the frame the right foot peaks overhead — and both legs' knee->foot segments there, so the serve aims
-   at the leg the base actually produces, not the kinematic one.
+2. write the serve's anchor, `STRIKE`: pinned in code, so every machine aims the same ball.
 
-Writes `<DATA_ROOT>/bicycle_kick_motions/flip_kick/sample0/{motion.npz, metadata.json}`. CPU throughout:
-mujoco-warp on GPU is run-to-run nondeterministic.
+Writes `<DATA_ROOT>/bicycle_kick_motions/flip_kick/sample0/{motion.npz, metadata.json}`. `--derive` re-reads
+`STRIKE` off a frozen-SuperMimic rollout (only when the base changes).
 
 **License.** Everything written here is DERIVED from BONES-SEED, whose terms forbid redistribution.
 orcs ships this builder, never the clip: each user builds from their own copy, and it stays on their machine.
@@ -31,10 +29,18 @@ G = 9.81
 CLIP = DATA_ROOT / "boneseed" / "flip_360_001__A304.csv"
 """The one clip, extracted from your BONES-SEED `g1.tar.gz` (gitignored, never shipped)."""
 BONES_FPS, FPS = 120, 50
-BUILDER = 3
+BUILDER = 4
 """Bump when the output changes: `sync_data.sh` rebuilds a reference whose metadata is older."""
 LOB_SPEED_XY, LOB_APEX = 3.0, 0.5
 """Nominal serve: a slow head-on lob dropping in from 0.5 m above (easiest to meet)."""
+STRIKE = dict(
+    frame=125,
+    v_in=[2.9905009269714355, -0.23854589462280273, -3.132091952673165],
+    legs=dict(left=dict(knee=[-0.1051, 0.3705, 1.2688], foot=[0.2026, 0.5051, 1.2966]),
+              right=dict(knee=[-0.3079, -0.1521, 1.3259], foot=[-0.0168, -0.1352, 1.4905])),
+)
+"""Where the frozen base's right foot peaks overhead (frame), both legs' knee->foot segments there, and the
+nominal serve: read once with `--derive` (CPU). Pinned, because that rollout tips between frames by machine."""
 
 
 def _qmul(a, b):
@@ -137,11 +143,24 @@ def base_legs(motion: Path, device: str) -> dict:
     return {s: (np.array(k), np.array(f)) for s, (k, f) in log.items()}
 
 
+def derive(motion: Path, device: str, fps: float) -> dict:
+    """STRIKE off a frozen-base rollout: the right foot's overhead peak, the legs there, a lob onto that foot."""
+    legs = base_legs(motion, device)
+    foot_r = legs["right"][1]
+    f = int(np.argmax(foot_r[:, 2]))
+    v = (foot_r[min(f + 1, len(foot_r) - 1)] - foot_r[max(f - 1, 0)]) * fps / 2
+    u = -v[:2] / max(np.linalg.norm(v[:2]), 1e-6)
+    return dict(frame=f, v_in=[float(x) for x in (*(LOB_SPEED_XY * u), -np.sqrt(2 * G * LOB_APEX))],
+                legs={s: dict(knee=k[f].astype(float).round(4).tolist(), foot=ft[f].astype(float).round(4).tolist())
+                      for s, (k, ft) in legs.items()})
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--source", default=str(CLIP), help="the BONES-SEED G1 clip (.csv)")
     ap.add_argument("--out", default=str(DATA_ROOT / "bicycle_kick_motions" / "flip_kick" / "sample0"))
     ap.add_argument("--device", default="cpu", help="cpu: bit-repeatable on one machine (GPU rollouts are not)")
+    ap.add_argument("--derive", action="store_true", help="also re-read STRIKE off a frozen-base rollout (prints it)")
     ap.add_argument("--if-stale", action="store_true", help="skip a reference this builder already wrote")
     args = ap.parse_args()
 
@@ -156,24 +175,19 @@ def main() -> None:
     st = load(csv)
     write_motion(out / "motion.npz", st, args.device)
 
-    legs = base_legs(out / "motion.npz", args.device)
-    knee_r, foot_r = legs["right"]
-    f = int(np.argmax(foot_r[:, 2]))  # the base's right foot at its overhead peak
-    v = (foot_r[min(f + 1, len(foot_r) - 1)] - foot_r[max(f - 1, 0)]) * st["fps"] / 2
-    u = -v[:2] / max(np.linalg.norm(v[:2]), 1e-6)
-    v_in = [float(x) for x in (*(LOB_SPEED_XY * u), -np.sqrt(2 * G * LOB_APEX))]
+    if args.derive:
+        d = derive(out / "motion.npz", args.device, st["fps"])
+        print(f"[orcs] derived STRIKE ({'matches' if d == STRIKE else 'DIFFERS FROM'} the pinned one):\n{json.dumps(d)}")
     meta = dict(
         name=out.parent.name, source=csv.name, builder=BUILDER,
         license="Derived from BONES-SEED (bones-studio/seed): do NOT redistribute; regenerate with orcs-make-bicycle-kick.",
         frame="pelvis xy at the origin, heading +x at frame 0", fps=st["fps"], frames=len(st["jp_mj"]),
-        contact_frame=f, foot="right", strike_from="base rollout (frozen SuperMimic, nominal physics)",
-        strike=dict(v_in=v_in, v_foot=v.astype(float).tolist()),
-        legs=dict(frame=f, **{s: dict(knee=k[f].astype(float).round(4).tolist(), foot=ft[f].astype(float).round(4).tolist())
-                              for s, (k, ft) in legs.items()}),
+        contact_frame=STRIKE["frame"], foot="right", strike_from="pinned STRIKE (frozen SuperMimic, nominal physics)",
+        strike=dict(v_in=STRIKE["v_in"]), legs=dict(frame=STRIKE["frame"], **STRIKE["legs"]),
     )
     built.write_text(json.dumps(meta, indent=1) + "\n")
     print(f"[orcs] bicycle-kick reference: {meta['frames']} frames -> {out}")
-    print(f"       strike f{f} (base right foot peak z {foot_r[f, 2]:.2f} m), serve v_in {np.round(v_in, 2).tolist()}")
+    print(f"       strike f{STRIKE['frame']}, serve v_in {np.round(STRIKE['v_in'], 2).tolist()}")
 
 
 if __name__ == "__main__":

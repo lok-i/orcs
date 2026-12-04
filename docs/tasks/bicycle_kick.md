@@ -30,7 +30,7 @@ train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096        # 1.5k i
 ```
 data/boneseed/flip_360_001__A304.csv   (120 fps, cm, deg)
   ─resample 120 → 50 fps (mjlab, CPU), reframe ──► motion.npz      IL, orcs layout       ┐ bicycle_kick_motions/
-  ─frozen SuperMimic rollout (nominal) ──────────► metadata.json   strike, legs, serve   ┘ flip_kick/sample0/
+  ─STRIKE (pinned in code) ───────────────────────► metadata.json   strike, legs, serve   ┘ flip_kick/sample0/
 ```
 
 Everything under `data/boneseed/` and `bicycle_kick_motions/` is BONES-SEED-derived: keep it on your machine.
@@ -45,6 +45,8 @@ Everything under `data/boneseed/` and `bicycle_kick_motions/` is BONES-SEED-deri
 | release | on the equipotential band z_s ∈ [0.8, 1.2] m: τ from z_s = z_a − v_z τ − gτ²/2,  p_s = p_a − v_in τ − ½gτ² ẑ |
 
 - s ramps 0 → 1 over 3000 policy updates (`serve.curriculum_iterations`); play holds s = 0.
+- t* and the leg segments are `STRIKE` (`orcs-make-bicycle-kick`): read once off a frozen-SuperMimic rollout
+  and pinned, since that rollout tips between frames by machine. `--derive` re-reads it when the base changes.
 - The ball's state is analytic in the clip phase, so RSI mid-flight places it in flight (`BicycleKickCommand._reset_task`).
 
 A cross, not head-on: a head-on ball arrives from the goal side, and the backward leg sweep returns it there.
