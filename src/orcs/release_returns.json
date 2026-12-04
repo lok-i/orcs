@@ -1,0 +1,163 @@
+{
+  "schema": "orcs.release-reference.v1",
+  "status": "passed",
+  "protocol": {
+    "version": 1,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "clips": "first, middle, last allowed clip; frame zero",
+    "episodes": "one complete episode per world per seed; play configuration",
+    "worlds": "fixed count per task; round-robin object/tile roster",
+    "precision": "FP32 inference, TF32 enabled; default nondeterministic physics",
+    "reference_repeats": 5,
+    "sigma_multiplier": 3.0,
+    "relative_floor": 0.02,
+    "absolute_floor": 0.1,
+    "num_envs": 1024
+  },
+  "release": "92fa052800ab5bf911b0057132f5dd47b32d7413",
+  "provenance": {
+    "measured_at": "2026-11-29T06:52:24.331392+00:00",
+    "python": "3.11.14",
+    "packages": {
+      "mjlab": "1.4.0",
+      "mujoco": "3.8.1",
+      "mujoco-warp": "3.8.1",
+      "warp-lang": "1.13.0",
+      "torch": "2.15.0",
+      "rsl-rl-lib": "5.4.1",
+      "orcs": "0.1.1"
+    },
+    "sources": {
+      "orcs": {
+        "commit": "cbdfb604c93c05df328b9d8f3eee9d2b53bf7540",
+        "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mocke": {
+        "commit": "b50fb6d11e7616598dec8b444e88c55b559ec87b",
+        "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rsl_rl": {
+        "commit": "215b6f4ceda569d2ca39df64dd679b9af15375cb",
+        "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "assets": {
+        "commit": "90e226008bda5edc9c07ca3eb69f9f79c4603de1",
+        "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "asset_inputs": {
+        "commit": "ebf39ec10b82046fe2cc2dcacd27d704e4f90ac7",
+        "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "cuda": "13.2",
+    "evaluator_sha256": "65d14cec4404eef14d9a695aab09c6ada1409252179dc8facc2254c3db354306"
+  },
+  "source_report_sha256": "6edd0b086ac1e653ef740cece0095fb60b52f636d3bee902a79b8e126169563b",
+  "tasks": {
+    "Orcs-Dodge-AdaptSonic": {
+      "identity": {
+        "checkpoint_sha256": "7f7e1418617102602567a20c45ec7675123f6ddf962b9586c76625915e85b0bd",
+        "inputs_sha256": "cbd91e0c15d5ab033a92de86c5f6b31eb415313a0dd7d98ac64174acd0d1d578",
+        "cases_sha256": "d01a039c8f508e5aea218831fd3d0996cd439798e05593d8b0718ba3d792d4ce",
+        "case_count": 3072
+      },
+      "summary": {
+        "mean": 9.848226080609098,
+        "run_means": [
+          9.847313633142837,
+          9.847147783482797,
+          9.833705643905034,
+          9.85200011241769,
+          9.860963230097136
+        ],
+        "run_mean_std": 0.00986555447403847,
+        "tolerance": 0.19696452161218198
+      }
+    },
+    "Orcs-PerLoco-Grail-AdaptSonic": {
+      "identity": {
+        "checkpoint_sha256": "d6e0560696f0807ddb320a81151ad674fe29991f61583ea9ba1cd5722886c546",
+        "inputs_sha256": "a68646230bf9e9c43ff22c44e58dce7953bf77769070f7f7562cc78ec62664c5",
+        "cases_sha256": "6f4e76245e77293f7ee5497fd655caef91888678477e659e639b500fd3aff426",
+        "case_count": 3072
+      },
+      "summary": {
+        "mean": 57.76404302598652,
+        "run_means": [
+          57.764306761785214,
+          57.76400837534069,
+          57.763926392920744,
+          57.76412859529713,
+          57.7638450045888
+        ],
+        "run_mean_std": 0.00018089713352760817,
+        "tolerance": 1.1552808605197304
+      }
+    },
+    "Orcs-PerLoco-OmRe-AdaptSonic": {
+      "identity": {
+        "checkpoint_sha256": "06961a311e7ec5b44eb5f41085873d2ffce8c5c20413b7a8a6ae76edae50c605",
+        "inputs_sha256": "930cbb506d042766670b8d1ca36f433b9504bd570b2fa480f6e135a9510416f4",
+        "cases_sha256": "ec788e838a18823da916e1bf247a6834f4ab1461a04ac37df2f184f7e6fb2b1e",
+        "case_count": 3072
+      },
+      "summary": {
+        "mean": 35.52767059580947,
+        "run_means": [
+          35.52776826962266,
+          35.52764129737867,
+          35.52781003141232,
+          35.52753662547426,
+          35.527596755159415
+        ],
+        "run_mean_std": 0.00011537043760177163,
+        "tolerance": 0.7105534119161894
+      }
+    },
+    "Orcs-Uolm-AdaptSonic": {
+      "identity": {
+        "checkpoint_sha256": "74c9bb3f1e58130eda87c9995b6f0c14b0077e28e5e01cf610725dba57714a50",
+        "inputs_sha256": "2f880c15ef3588bcaba2c96df5ba9c5ebf45810e9b645dc82da92e7620d90a35",
+        "cases_sha256": "e4cf8cbce25d4277c74ec4c0ab958b6846d3a8fe90fec0eb9442b8e90da80e46",
+        "case_count": 3072
+      },
+      "summary": {
+        "mean": 61.56361874273358,
+        "run_means": [
+          61.65187699062919,
+          61.587466429808174,
+          61.53497387449057,
+          61.56941789159496,
+          61.47435852714502
+        ],
+        "run_mean_std": 0.06553582072329367,
+        "tolerance": 1.2312723748546717
+      }
+    },
+    "Orcs-PerLoco-EgoHtr-AdaptSonic": {
+      "identity": {
+        "checkpoint_sha256": "4b12e57d7c9e83c0e3ab29a4cd7635acc7e3594393df1dbd38c9f31dfd333908",
+        "inputs_sha256": "60eed51a60900049480687902a096f9f8b5488342d30a894a1837fb22112e14d",
+        "cases_sha256": "78153a8d970bb669da7b282bce10b21d3ea25950d2eea47907ad40fc1b28457b",
+        "case_count": 3072
+      },
+      "summary": {
+        "mean": 43.34510891104989,
+        "run_means": [
+          43.3453299164809,
+          43.34479133609633,
+          43.34528763761076,
+          43.345017105931525,
+          43.345118559129936
+        ],
+        "run_mean_std": 0.00021803766901171113,
+        "tolerance": 0.8669021782209978
+      }
+    }
+  }
+}

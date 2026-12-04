@@ -7,7 +7,6 @@ os.environ.setdefault("WARP_CACHE_PATH", "/tmp/orcs-egohtr-warp")
 import time
 
 import mujoco
-import mujoco_warp as mjw
 import numpy as np
 import warp as wp
 from mjlab.sim import MujocoCfg, Simulation, SimulationCfg
@@ -80,70 +79,59 @@ def probe(worlds=128, terrain="hfield", ccd=50, nccd=64):
     if lowered > 0.12:
         raise RuntimeError("Failed to establish nominal terrain contact")
     model.qpos0[:] = native_data.qpos
-    # mjlab does not expose nccdmax in this installed version. Match ORCS's
-    # existing wrapper explicitly and record the actual resulting allocation.
-    original = mjw.put_data
-
-    def capped(*a, **kw):
-        kw.setdefault("nccdmax", args.nccd)
-        return original(*a, **kw)
-
-    mjw.put_data = capped
-    try:
-        before = device.free_memory
-        started = time.monotonic()
-        cfg = SimulationCfg(
-            nconmax=256,
-            njmax=768,
-            mujoco=MujocoCfg(
-                timestep=0.005, iterations=10, ls_iterations=20, ccd_iterations=args.ccd
-            ),
-        )
-        sim = Simulation(num_envs=args.worlds, cfg=cfg, model=model, device="cuda:0")
-        wp.synchronize()
-        construction = time.monotonic() - started
-        for _ in range(10):
-            sim.forward()
-        wp.synchronize()
-        elapsed = time.monotonic()
-        # Repeated forward evaluates contacts/constraints at the reset pose. Avoid
-        # conflating an unactuated fall with a terrain tracking experiment.
-        for _ in range(40):
-            sim.forward()
-        wp.synchronize()
-        forward_ms = (time.monotonic() - elapsed) / 40 * 1000
-        contact_count = int(sim.wp_data.nacon.numpy()[0])
-        max_constraints = int(sim.wp_data.nefc.numpy().max())
-        # Exercise the captured step graph as well. This short passive settling
-        # run checks allocation/finite state only, not tracking or stable control.
-        for _ in range(100):
-            sim.step()
-        wp.synchronize()
-        r = {
-            "terrain": args.terrain,
-            "worlds": args.worlds,
-            "ngeom": model.ngeom,
-            "nmesh": model.nmesh,
-            "nhfield": model.nhfield,
-            "ccd_iterations": args.ccd,
-            "nconmax_per_world": 256,
-            "nccdmax_per_world": args.nccd,
-            "njmax": 768,
-            "actual_naccdmax": sim.wp_data.naccdmax,
-            "actual_naconmax": sim.wp_data.naconmax,
-            "warp_pool_current_MiB": wp.get_mempool_used_mem_current(device) / 2**20,
-            "warp_pool_peak_MiB": wp.get_mempool_used_mem_high(device) / 2**20,
-            "device_memory_delta_MiB": (before - device.free_memory) / 2**20,
-            "construction_seconds": construction,
-            "forward_ms": forward_ms,
-            "initial_root_lowering_m": lowered,
-            "initial_contacts_all_worlds": contact_count,
-            "initial_max_constraints": max_constraints,
-            "after_100_steps_contacts_all_worlds": int(sim.wp_data.nacon.numpy()[0]),
-            "after_100_steps_max_constraints": int(sim.wp_data.nefc.numpy().max()),
-            "finite_qpos": bool(np.isfinite(sim.wp_data.qpos.numpy()).all()),
-            "scope": "mjlab Simulation construction, CUDA graph capture, 50 forwards in shallow foot contact, 100 passive steps; synthetic terrain. Excludes policy/PPO, sensor pipeline, DR, and motion tracking.",
-        }
-        return r
-    finally:
-        mjw.put_data = original
+    before = device.free_memory
+    started = time.monotonic()
+    cfg = SimulationCfg(
+        nconmax=256,
+        nccdmax=args.nccd,
+        njmax=768,
+        mujoco=MujocoCfg(
+            timestep=0.005, iterations=10, ls_iterations=20, ccd_iterations=args.ccd
+        ),
+    )
+    sim = Simulation(num_envs=args.worlds, cfg=cfg, model=model, device="cuda:0")
+    wp.synchronize()
+    construction = time.monotonic() - started
+    for _ in range(10):
+        sim.forward()
+    wp.synchronize()
+    elapsed = time.monotonic()
+    # Repeated forward evaluates contacts/constraints at the reset pose. Avoid
+    # conflating an unactuated fall with a terrain tracking experiment.
+    for _ in range(40):
+        sim.forward()
+    wp.synchronize()
+    forward_ms = (time.monotonic() - elapsed) / 40 * 1000
+    contact_count = int(sim.wp_data.nacon.numpy()[0])
+    max_constraints = int(sim.wp_data.nefc.numpy().max())
+    # Exercise the captured step graph as well. This short passive settling
+    # run checks allocation/finite state only, not tracking or stable control.
+    for _ in range(100):
+        sim.step()
+    wp.synchronize()
+    r = {
+        "terrain": args.terrain,
+        "worlds": args.worlds,
+        "ngeom": model.ngeom,
+        "nmesh": model.nmesh,
+        "nhfield": model.nhfield,
+        "ccd_iterations": args.ccd,
+        "nconmax_per_world": 256,
+        "nccdmax_per_world": args.nccd,
+        "njmax": 768,
+        "actual_naccdmax": sim.wp_data.naccdmax,
+        "actual_naconmax": sim.wp_data.naconmax,
+        "warp_pool_current_MiB": wp.get_mempool_used_mem_current(device) / 2**20,
+        "warp_pool_peak_MiB": wp.get_mempool_used_mem_high(device) / 2**20,
+        "device_memory_delta_MiB": (before - device.free_memory) / 2**20,
+        "construction_seconds": construction,
+        "forward_ms": forward_ms,
+        "initial_root_lowering_m": lowered,
+        "initial_contacts_all_worlds": contact_count,
+        "initial_max_constraints": max_constraints,
+        "after_100_steps_contacts_all_worlds": int(sim.wp_data.nacon.numpy()[0]),
+        "after_100_steps_max_constraints": int(sim.wp_data.nefc.numpy().max()),
+        "finite_qpos": bool(np.isfinite(sim.wp_data.qpos.numpy()).all()),
+        "scope": "mjlab Simulation construction, CUDA graph capture, 50 forwards in shallow foot contact, 100 passive steps; synthetic terrain. Excludes policy/PPO, sensor pipeline, DR, and motion tracking.",
+    }
+    return r

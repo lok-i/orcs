@@ -166,6 +166,7 @@ def dodge_env_cfg(
         ),
         # One robot, one sphere, a plane: the cheapest contact set orcs has.
         sim=SimulationCfg(
+            deterministic=False, warn_solver_iterations=False,
             nconmax=100, njmax=300,
             mujoco=MujocoCfg(timestep=0.005, iterations=10, ls_iterations=20),
         ),

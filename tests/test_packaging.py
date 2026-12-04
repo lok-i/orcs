@@ -14,9 +14,11 @@ import subprocess
 import sys
 import tomllib
 import zipfile
+from email import message_from_bytes
 from pathlib import Path
 
 import pytest
+from packaging.specifiers import SpecifierSet
 
 REPO = Path(__file__).resolve().parents[1]
 PYPROJECT = tomllib.loads((REPO / "pyproject.toml").read_text())
@@ -50,6 +52,7 @@ def test_rosters_ship(wheel):
 
 def test_release_manifest_ships(wheel):
     assert "orcs/release.json" in set(wheel.namelist())
+    assert "orcs/release_returns.json" in set(wheel.namelist())
 
 
 def test_native_setup_ships_without_local_release_recorder(wheel):
@@ -108,10 +111,10 @@ def test_scripts_are_thin_wrappers():
         assert len(body.splitlines()) < 15, f"{path} grew a body"
 
 
-def test_requires_python_covers_stdlib_used():
-    """`tomllib` is 3.11+; the floor said 3.10 and `import orcs` died there."""
-    floor = PYPROJECT["project"]["requires-python"]
-    assert floor.startswith(">=3.11"), floor
+def test_wheel_accepts_setup_python(wheel):
+    metadata = next(n for n in wheel.namelist() if n.endswith(".dist-info/METADATA"))
+    required = message_from_bytes(wheel.read(metadata))["Requires-Python"]
+    assert (REPO / ".python-version").read_text().strip() in SpecifierSet(required)
 
 
 def test_entry_points_resolve():
@@ -173,7 +176,7 @@ def test_wheel_imports_without_checkout_markers(wheel, tmp_path):
     site = tmp_path / "site-packages"
     wheel.extractall(site)
     runtime = tmp_path / "runtime"
-    env = os.environ.copy()
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ORCS_")}
     env.update(
         {
             "MPLCONFIGDIR": str(tmp_path / "matplotlib"),

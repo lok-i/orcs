@@ -52,30 +52,25 @@ training and retargeting tools for privileged humanoid control:
 
 ## install
 
-Requires [uv](https://docs.astral.sh/uv/getting-started/installation/), Git LFS,
-and GitHub SSH access.
+requires [uv](https://docs.astral.sh/uv/getting-started/installation/), Git LFS and GitHub SSH access.
 
 ```bash
 git clone https://github.com/lok-i/orcs && cd orcs
-uv venv --prompt orcs
-source .venv/bin/activate
 ```
 
 full:
 
 ```bash
-bash scripts/setup/sync_deps.sh
-bash scripts/setup/sync_data.sh
+bash scripts/setup/sync_deps.sh && bash scripts/setup/sync_data.sh
 ```
 
-lean:
+lean (without [SMPL](docs/smpl_retargeting.md)):
 
 ```bash
-bash scripts/setup/sync_deps.sh --no-smpl
-bash scripts/setup/sync_data.sh --no-smpl
+bash scripts/setup/sync_deps.sh --no-smpl && bash scripts/setup/sync_data.sh --no-smpl
 ```
 
-`--no-smpl` skips SMPL support as full setup prompts for three licensed SMPL-X model files (details: [PerLoco](docs/perceptive_locomotion.md) · [SMPL retargeting](docs/smpl_retargeting.md)).
+setup uses uv to create a pinned Python 3.12 `.venv`; activate with `source .venv/bin/activate`.
 
 ## play
 
@@ -139,19 +134,23 @@ an EgoHTR clip, then revise it from my frame comments in the viewer.
 > **note:** currently supports EgoHTR → G1 through UMR.
 > [setup and workflow](docs/ego_htr.md#use).
 
+## tests
+
+### release regression check
+
+```bash
+orcs-evaluate-release
+```
+
+checks released actors' undiscounted returns against the [saved baseline](src/orcs/release_returns.json), using 1,024 worlds.
+
 ## paths
 
-| variable | default |
-|---|---|
-| `ORCS_DATA_ROOT` | `<repo>/data` |
-| `ORCS_DEPS_ROOT` | `<repo>/dependencies` |
-| `ORCS_ASSETS_SOURCE` | host assets checkout, then installed `assets` package |
-| `ORCS_SMPLX_DIR` | `<deps>/body_models` |
-| `ORCS_RELEASE_ROOT` | `~/.cache/orcs/releases` or `$XDG_CACHE_HOME/orcs/releases` |
+[environment variables and examples](docs/environment.md).
 
 ## contributing
 
-[Contribution guide](CONTRIBUTING.md): PR format, dependency changes and validation.
+[Contribution guide](CONTRIBUTING.md) · [G1 compatibility](docs/g1_compatibility.md).
 
 ## license and credits
 

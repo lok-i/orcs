@@ -3,9 +3,9 @@
 #
 #   sync_deps.sh              full contributor install (default)
 #   sync_deps.sh --no-smpl    omit the SMPL Python tooling
-#   sync_deps.sh --check      verify code checkout SHAs only; no network/pip
+#   sync_deps.sh --check      verify pins, patches and installs; no downloads
 #
-# Create + activate ./.venv first; sync never mutates a consumer environment.
+# Creates Python 3.12 ./.venv; rejects an unrelated active consumer environment.
 # Data belongs to sync_data.sh.
 
 set -euo pipefail
@@ -17,7 +17,7 @@ for arg in "$@"; do
     case "$arg" in
         --check) CHECK_ONLY=1 ;;
         --no-smpl) WITH_SMPL=0 ;;
-        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
         *) echo "[ERROR] unknown argument: $arg (expected --check | --no-smpl)"; exit 2 ;;
     esac
 done
@@ -28,12 +28,8 @@ if [ "$CHECK_ONLY" = 0 ]; then
 
     extras="dev,perloco"
     [ "$WITH_SMPL" = 0 ] || extras="$extras,smpl"
-    echo
-    echo "=== orcs (self: $extras) ==="
-    "${PIP_CMD[@]}" install -e "$REPO_ROOT[$extras]"
-
-    # Always last: mjlab's PyPI rsl-rl pin must not replace the validated fork.
     sync_rows "$rows"
+    install_code "$extras" "$rows"
 
     echo
     echo "=== generate: assets ==="
@@ -41,3 +37,7 @@ if [ "$CHECK_ONLY" = 0 ]; then
 fi
 
 verify_rows "$rows" dependencies/
+
+"$REPO_ROOT/.venv/bin/python" "$LOCK_HELPER" check-patches "$REPO_ROOT"
+"$REPO_ROOT/.venv/bin/python" "$LOCK_HELPER" check-install "$REPO_ROOT"
+uv pip check --python "$REPO_ROOT/.venv/bin/python"

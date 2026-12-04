@@ -30,6 +30,24 @@
 - Keep temporary PR-head pins explicit; use merged commits for release.
 - Keep raw data, checkpoints, recordings and debug logs out of source commits.
 
+Regenerate standalone constraints after syncing `deps.lock` (remove `-c` to upgrade):
+
+```bash
+uv pip compile --no-sources --python .venv/bin/python -c requirements.lock \
+  --no-emit-package orcs --no-emit-package drcl-sim-assets --no-emit-package mocke \
+  --no-emit-package rsl-rl-lib --no-emit-package mjlab --no-emit-package mujoco-warp \
+  --no-annotate --no-header -o requirements.lock - <<'EOF'
+-e .[dev,perloco,smpl,egohtr]
+-e dependencies/assets
+-e dependencies/mocke
+-e dependencies/rsl_rl
+-e dependencies/mjlab
+-e dependencies/mujoco_warp
+EOF
+```
+
+Git revisions stay in `deps.lock`; validate standalone and consumer setups separately.
+
 ## Validate the change
 
 | Scope | Check |

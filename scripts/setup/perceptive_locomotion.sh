@@ -132,18 +132,24 @@ roster_families() { roster_read "$1" families; }
 # `--no-cone` on `set`, always: cone mode can only include whole subtrees, and
 # the point here is taking curb/ WITHOUT its 13 GB of video.
 #
-#   clone_sparse <url> <dest> <lfs-include-csv> <sparse patterns...>
-# An empty <lfs-include-csv> means "every blob in the sparse tree".
+#   clone_sparse <url> <dest> <rev> <lfs-include-csv> <sparse patterns...>
+# An empty <lfs-include-csv> means "every blob in the sparse tree". <rev> pins the
+# dataset: upstream HF repos move, and a moved repo is a different benchmark.
+OMNI_REV=135259130158f1cb1799e4ab9b6566c938285fc9
+GRAIL_REV=f9bc2caea630089011637cc3df915d945f8c9995
 clone_sparse() {
-    local url="$1" dest="$2" lfs_inc="$3"; shift 3
+    local url="$1" dest="$2" rev="$3" lfs_inc="$4"; shift 4
     echo
     echo "=== $(basename "$dest") ==="
     if [ ! -d "$dest/.git" ]; then
         echo "[ CLONE  ] $url"
         GIT_LFS_SKIP_SMUDGE=1 git clone --no-checkout "$url" "$dest"
     fi
+    git -C "$dest" cat-file -e "$rev^{commit}" 2>/dev/null \
+        || GIT_LFS_SKIP_SMUDGE=1 git -C "$dest" fetch origin "$rev"
     GIT_LFS_SKIP_SMUDGE=1 git -C "$dest" sparse-checkout set --no-cone -- "$@"
-    GIT_LFS_SKIP_SMUDGE=1 git -C "$dest" checkout
+    GIT_LFS_SKIP_SMUDGE=1 git -C "$dest" checkout --detach "$rev"
+    echo "[ REV    ] $(git -C "$dest" rev-parse --short HEAD)"
     echo "[ SPARSE ] $(git -C "$dest" ls-files | wc -l) files in tree"
 
     local n
@@ -163,7 +169,7 @@ if [ "$SKIP_CLONE" = 0 ] && has omni; then
     # robot-object*.zip are the manipulation splits — perloco reads neither, and
     # robot-object.zip alone is 273 MB.
     clone_sparse https://huggingface.co/datasets/omniretarget/OmniRetarget_Dataset \
-        "$DATA_ROOT/OmniRetarget_Dataset" \
+        "$DATA_ROOT/OmniRetarget_Dataset" "$OMNI_REV" \
         'robot-terrain.zip,models/**' \
         '/robot-terrain.zip' '/models/' '/visualize.py' '/README.md'
 fi
@@ -193,7 +199,7 @@ if [ "$SKIP_CLONE" = 0 ] && has grail; then
         done
     done
     clone_sparse https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Locomanipulation-GRAIL \
-        "$DATA_ROOT/PhysicalAI-Robotics-Locomanipulation-GRAIL" \
+        "$DATA_ROOT/PhysicalAI-Robotics-Locomanipulation-GRAIL" "$GRAIL_REV" \
         "$(IFS=,; echo "${lfs[*]}")" \
         '/README.md' "${patterns[@]}"
 fi

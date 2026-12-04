@@ -3,44 +3,21 @@ name = "orcs"
 version = "0.1.1"
 description = "Optimize, Retarget, Control Suite — post-training humanoid controllers with privileged observations"
 readme = "readme.md"
-# 3.11, not 3.10: `tomllib` (rosters) is stdlib only from 3.11.
-requires-python = ">=3.11"
+# Standalone setup is validated on Python 3.12.
+requires-python = ">=3.12,<3.13"
 license = "BSD-3-Clause"
 license-files = ["LICENSE", "LICENSES/*", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "Lokesh Krishna", email = "lkrajan@usc.edu" }]
 dependencies = [
-    # ── active ─────────────────────────────────────────────────────────────────
-    # Validated simulator stack. ORCS imports MuJoCo directly and patches
-    # mujoco_warp.put_data, so these versions are part of its runtime contract.
-    "mjlab==1.4.0",
-    "mujoco==3.8.1",
-    "mujoco-warp==3.8.1",
-    "warp-lang==1.13.0",
-    # mjlab leaves its viewer uncapped (`mjviser>=0.0.14`); 0.0.17 needs `mujoco-core`
-    # 4.x, which installs into the same `mujoco` package as 3.8.1. 0.0.14 = validated.
-    "mjviser==0.0.14",
+    # API compatibility; the top-level application owns exact versions and sources.
+    "mjlab>=1.6,<1.7",
+    "mujoco-core[rendering]>=4.1.0,<4.2",
+    "mujoco-warp>=4.1.0,<4.2",
+    "warp-lang>=1.20,<1.21",
     "joblib",           # reads SONIC smpl .pkl clips (orcs.tasks.uolm.smpl_data)
-    # Capped, not just floored: rsl_rl's WandbLogWriter passes the legacy
-    # `Settings(start_method=...)`, which 0.29 turned from a deprecation warning
-    # into a hard pydantic `extra_forbidden`. mjlab asks only for >=0.22.3, so a
-    # fresh env resolves to a broken wandb and `train` dies before iteration 0 —
-    # on the default logger, which is wandb. 0.28.0 is the last good release.
+    # rsl_rl still uses Settings(start_method=...), removed in W&B 0.29.
     "wandb>=0.22.3,<0.29",
-    # NB: numpy/torch are guaranteed by mjlab; mocke + rsl_rl are git deps owned
-    # by deps.lock, never listed here.
-
-    # ── variants (uncomment and adapt) ─────────────────────────────────────────
-    # 1.  PyPI, latest compatible          "wandb>=0.17"
-    # 2.  PyPI, exact pin                  "numpy==1.26.4"
-    # 3.  PyPI, version range              "torch>=2.1.0,<2.4.0"
-    # 4.  PyPI, no constraint              "tqdm"
-    # 5.  Git, HEAD (not reproducible)     "pkg @ git+https://github.com/org/pkg.git"
-    # 6.  Git, commit SHA  ← preferred     "pkg @ git+https://github.com/org/pkg.git@a1b2c3d"
-    # 7.  Git, tag                         "pkg @ git+https://github.com/org/pkg.git@v1.4.0"
-    # 8.  Git, branch (moving target)      "pkg @ git+https://github.com/org/pkg.git@my-branch"
-    # 9.  Local editable sibling repo      "pkg"  +  pip install -e /path/to/pkg  (separately)
-    # 10. Embedded vendor copy             "pkg @ file:///${PWD}/vendor/pkg"
-    # note: variants 5-10 won't upload to PyPI — fine for research repos
+    # mocke, rsl_rl and assets are supplied by the application's deps.lock.
 ]
 
 [build-system]
@@ -54,7 +31,7 @@ where = ["src"]
 # point at the source tree and hide this, so the omission only shows up as a
 # `pip install git+...` where every PerLoco task silently skips registration.
 [tool.setuptools.package-data]
-"orcs" = ["release.json"]
+"orcs" = ["release.json", "release_returns.json"]
 "orcs.tasks.perloco" = ["rosters/*.toml"]
 "orcs.ego_htr" = ["SKILL.md", "agent_tools.md", "presets/*.json", "patches/*.patch"]
 
@@ -77,6 +54,7 @@ orcs-make-nominal = "orcs.cli.make_nominal_motion:main"
 orcs-pseudo-retarget = "orcs.cli.pseudo_retarget:main"
 orcs-view-seeds = "orcs.cli.view_seed_motion:main"
 orcs-download-released-models = "orcs.cli.download_released_models:main"
+orcs-evaluate-release = "orcs.cli.evaluate_release:main"
 orcs-egohtr = "orcs.cli.ego_htr:main"
 
 [project.optional-dependencies]
