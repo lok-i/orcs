@@ -46,7 +46,7 @@ training and retargeting tools for privileged humanoid control:
       <code>Orcs-PerLoco-EgoHtr-AdaptSonic</code>
     </td>
     <td align="center">
-      <a href="docs/bicycle_kick.md"><img width="360" src="docs/media/bicycle_kick.gif" alt="Orcs-BicycleKick-AdaptSuperMimic"></a><br>
+      <a href="docs/tasks/bicycle_kick.md"><img width="360" src="docs/media/bicycle_kick.gif" alt="Orcs-BicycleKick-AdaptSuperMimic"></a><br>
       <code>Orcs-BicycleKick-AdaptSuperMimic</code>
     </td>
   </tr>
@@ -77,7 +77,7 @@ bash scripts/setup/sync_deps.sh --no-smpl
 bash scripts/setup/sync_data.sh --no-smpl
 ```
 
-`--no-smpl` skips SMPL support as full setup prompts for three licensed SMPL-X model files (details: [PerLoco](docs/perceptive_locomotion.md) · [SMPL retargeting](docs/smpl_retargeting.md)).
+`--no-smpl` skips SMPL support as full setup prompts for three licensed SMPL-X model files (details: [PerLoco](docs/tasks/perloco.md) · [SMPL retargeting](docs/smpl_retargeting.md)).
 
 ## play
 
@@ -115,7 +115,7 @@ released checkpoints from [`lkrajan/orcs`](https://huggingface.co/lkrajan/orcs) 
 train Orcs-Uolm-AdaptSonic --env.scene.num-envs 4096
 train Orcs-PerLoco-Grail-AdaptSonic --env.scene.num-envs 4096
 train Orcs-Uolm-AdaptSuperMimic --env.scene.num-envs 4096
-train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096 # docs/bicycle_kick.md
+train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096 # docs/tasks/bicycle_kick.md
 ```
 
 ## retarget

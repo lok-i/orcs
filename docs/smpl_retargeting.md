@@ -18,7 +18,7 @@ write and applied exactly once by RSI in the destination training scene.
 
 ## prerequisite
 
-First complete [GRAIL fetch and staging](perceptive_locomotion.md#fetch-and-stage-grail).
+First complete [GRAIL fetch and staging](tasks/perloco.md#fetch-and-stage-grail).
 Every selected sample must contain `motion.npz` and `smpl_motion.npz`.
 Kinematic retargeting uses the frozen SONIC checkpoint and, in practice, an
 NVIDIA GPU.

@@ -1,7 +1,18 @@
 # bicycle kick
 
-One backflip the frozen base already lands, plus a ball served onto a leg mid-flip. Contact is (almost) free;
-**steering the ball into the net is LoRA's job**. Nothing in the serve looks at the goal.
+One BONES-SEED backflip, plus a ball served onto a leg mid-flip. Contact is (almost) free;
+**steering the ball into the net, and landing, is LoRA's job**. Nothing in the serve looks at the goal.
+
+## setup
+
+The reference derives from licensed BONES-SEED data: build it from your own copy; it is never redistributed.
+Until it exists, both `Orcs-BicycleKick-*` rows skip registration (`orcs.tasks.bicycle_kick.SKIP_REASON`).
+
+```bash
+orcs-make-bicycle-kick --source /path/to/bones_seed/flip_360_001__A304.npz   # or: sync_data.sh, if $BONES_SEED_DIR has it
+play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native       # standing start, nominal serve
+train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096            # 1.5k iterations by default
+```
 
 ```
 BONES-SEED flip_360_001__A304 ──orcs-make-bicycle-kick──► bicycle_kick_motions/flip_kick/sample0
@@ -42,7 +53,7 @@ A head-on ball arrives from the goal side, and the backward leg sweep returns it
 
 | reward | weight | form |
 |---|---|---|
-| tracking (UOLM set) | ×0.5 | keeps the flip and its marginal landing |
+| tracking (UOLM set) | ×0.5 | keeps the flip and its landing |
 | `goal_scored` | 10.0 | once, when the ball is wholly behind the line inside the net |
 | `leg_ball_proximity` | **0** (off) | before contact, ±0.3 s of arrival: exp(−max(d − 0.16, 0)²/0.3²), d = ball to nearer knee–ankle segment |
 | `ball_aim` | **0** (off) | once at release: exp(−miss²/1 m²), miss = free-flight crossing of the mouth plane vs the mouth; flat (miss 5 m) for balls not heading to it |
@@ -69,6 +80,9 @@ thigh strikes. 1.5k reproduces the released recipe exactly (serves reach half sp
 
 ## 4. frozen base (`--agent initial`), 1024 rollouts
 
+The shipped SuperMimic base is an early (~70k-iteration) checkpoint: it tracks the flip loosely
+(legs drift mid-air) and lands it unreliably, so the adapter also learns the landing.
+
 | serve | leg contact | fell (no termination) | median fall |
 |---|---|---|---|
 | nominal (s = 0) | 77% | 59% | ~1 s after the strike |
@@ -87,11 +101,3 @@ Goal distance (goal placed post hoc on the same rollouts; credited = crosses bef
 
 4 m: ~1 in 6 free goals (enough positives early, 83 % left to learn), and the ball arrives before the
 median fall, so the fall termination (kept: without it the cheapest end state is lying down) costs no credit.
-
-## 5. use
-
-```bash
-orcs-make-bicycle-kick --source /path/to/bones_seed/flip_360_001__A304.npz   # your BONES-SEED copy; output never leaves your machine
-play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native       # standing start, nominal serve
-train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096   # 1.5k iterations by default
-```
