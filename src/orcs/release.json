@@ -1,7 +1,7 @@
 {
   "schema": "orcs.release.v1",
   "repo_id": "lkrajan/orcs",
-  "revision": "8eb5c9bf0b604dc225bcfb552f1fa0d5587ab4a7",
+  "revision": "aa900cc9cd9fdcdc4e5a24020c32ada68be1e4a5",
   "compatibility": {
     "mocke": "d7e2bbe22fbb93231cc12a738eb2585771081ca6",
     "rsl_rl": "7a28369ae0295a232ff3dad9913e811ee87cf4d0"
@@ -78,7 +78,7 @@
       }
     }
   },
-  "status": "candidate; final tag will be created after review",
+  "status": "published",
   "release": "v0.1.2",
   "review": "https://huggingface.co/lkrajan/orcs/discussions/2"
 }
