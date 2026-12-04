@@ -16,7 +16,7 @@ from orcs.core.rl import adapt_sonic_agent_cfg, adapt_supermimic_agent_cfg
 from orcs.tasks.bicycle_kick.env_cfg import bicycle_kick_env_cfg
 
 MAX_ITERATIONS = 1500
-"""Training budget, below the serve curriculum's 3000 (docs/tasks/bicycle_kick.md#2-mdp, Budget)."""
+"""Default training budget (the released checkpoint's iteration); the serve curriculum spans 3000."""
 
 
 def _agent(make, experiment: str):

@@ -22,7 +22,8 @@ hf download bones-studio/seed g1.tar.gz --repo-type dataset --local-dir ~/bones-
 mkdir -p data/boneseed && tar -xzOf ~/bones-seed/g1.tar.gz --wildcards --occurrence=1 \
     '*/flip_360_001__A304.csv' > data/boneseed/flip_360_001__A304.csv
 orcs-make-bicycle-kick                            # or: bash scripts/setup/sync_data.sh
-play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native   # standing start, nominal serve
+play Orcs-BicycleKick-AdaptSuperMimic --agent release --viewer native   # the released policy
+play Orcs-BicycleKick-AdaptSuperMimic --agent initial --viewer native   # frozen base (an early SuperMimic checkpoint)
 train Orcs-BicycleKick-AdaptSuperMimic --env.scene.num-envs 4096        # 1.5k iterations by default
 ```
 
@@ -46,14 +47,7 @@ Everything under `data/boneseed/` and `bicycle_kick_motions/` is BONES-SEED-deri
 - s ramps 0 → 1 over 3000 policy updates (`serve.curriculum_iterations`); play holds s = 0.
 - The ball's state is analytic in the clip phase, so RSI mid-flight places it in flight (`BicycleKickCommand._reset_task`).
 
-Why a cross (frozen SuperMimic, nominal serve, 128 envs):
-
-| `cross_deg` | 0 (head-on) | 45 | **60** | 75 | 90 |
-|---|---|---|---|---|---|
-| leg contact | 87% | 83% | **84%** | 73% | 73% |
-| free goals | 27% | 4% | **3%** | 3% | 5% |
-
-A head-on ball arrives from the goal side, and the backward leg sweep returns it there.
+A cross, not head-on: a head-on ball arrives from the goal side, and the backward leg sweep returns it there.
 
 ## 2. MDP
 
@@ -73,44 +67,13 @@ A head-on ball arrives from the goal side, and the backward leg sweep returns it
 | action rate, joint limits | −0.1, −1.0 | orcs pair |
 
 Simple on purpose: no ball reference (pre-contact it is ballistic, post-contact any reference would be a designed
-path into the net); shaping is wired but off — enable one at a time, with a theory, via `--env.rewards.<term>.weight`. The frozen base scores ~17 % for free at 4 m, so the sparse term is live from
-iteration zero. `aim_miss` is logged either way.
-
-**Budget: 1.5k iterations (row default).** Past ~1.75k the policy regresses while the serve curriculum keeps
-widening: at a FIXED spread (0.5, 1024 episodes) model_1500 scores 80 %, model_3000 46 %. First strike body,
-model_1500 → 3000 (goals): shin 77 → 71, hand/arm 65 → 12, thigh 50 → 9, foot 4 → 9; 24 balls start missing
-the robot. The goal gets rarer, tracking dominates, the adapter drifts back to the flip and forgets its arm and
-thigh strikes. 1.5k reproduces the released recipe exactly (serves reach half spread).
+path into the net); shaping is wired but off — enable one at a time, with a theory, via `--env.rewards.<term>.weight`.
+`aim_miss` is logged either way.
 
 ## 3. scene
 
 | | |
 |---|---|
 | ball | FIFA size 5: r 0.11 m, 0.43 kg, `solref (0.04, 0.15)`, priority 1 |
-| ball bounce @ 5 ms step | coefficient 0.76 / 0.77 / 0.58 at 3 / 6 / 10 m/s; sinks 1.6–4.2 cm; contact 15–20 ms |
 | goal | regulation ×0.7: 5.12 × 1.71 m, net depth 1.4 m, **4 m** behind the start, mouth facing the robot |
 | net | four damped box colliders (priority 2: a shot dies in it) + translucent panels and a line mesh |
-
-## 4. frozen base (`--agent initial`), 1024 rollouts
-
-The shipped SuperMimic base is an early (~70k-iteration) checkpoint: it tracks the flip loosely
-(legs drift mid-air) and lands it unreliably, so the adapter also learns the landing.
-
-| serve | leg contact | fell (no termination) | median fall |
-|---|---|---|---|
-| nominal (s = 0) | 77% | 59% | ~1 s after the strike |
-| full spread (s = 1) | 66% | 49% | ~1 s after the strike |
-| no ball | — | 20% | — |
-| AdaptSonic, no ball | — | 100% | before the strike |
-
-Goal distance (goal placed post hoc on the same rollouts; credited = crosses before a fall):
-
-| goal at | 2.5 m | 3 m | 3.5 m | **4 m** | 5 m | 6 m | 7 m |
-|---|---|---|---|---|---|---|---|
-| in, s = 0 | 31% | 26% | 21% | **17%** | 13% | 10% | 7% |
-| credited, s = 0 | 29% | 24% | 21% | **17%** | 12% | 7.5% | 6% |
-| credited, s = 1 | 27% | 22% | 19% | **16%** | 11% | 7% | 4% |
-| strike → line | 0.5 s | 0.5 s | 0.6 s | **0.7 s** | 0.9 s | 1.1 s | 1.3 s |
-
-4 m: ~1 in 6 free goals (enough positives early, 83 % left to learn), and the ball arrives before the
-median fall, so the fall termination (kept: without it the cheapest end state is lying down) costs no credit.

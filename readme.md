@@ -84,8 +84,9 @@ BicycleKick needs your own BONES-SEED clip: place `flip_360_001__A304.csv` in `d
 ## play
 
 ```bash
-# release: one policy for rocky ascent + window crossing
-play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser
+# release
+play Orcs-PerLoco-EgoHtr-AdaptSonic --agent release --num-envs 2 --viewer viser # one policy: rocky ascent + window crossing
+play Orcs-BicycleKick-AdaptSuperMimic --agent release --viewer native # needs your BicycleKick reference (install)
 
 # initial
 play Orcs-Uolm-AdaptSonic --agent initial --viewer native
