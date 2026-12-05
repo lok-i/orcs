@@ -119,7 +119,7 @@ def test_packaged_reference_is_complete_and_self_consistent():
         assert result["identity"]["case_count"] == 1024 * len(PROTOCOL["seeds"])
         assert "runs" not in result and "cases" not in result["identity"]
     assert reference["source_report_sha256"] == (
-        "6edd0b086ac1e653ef740cece0095fb60b52f636d3bee902a79b8e126169563b")
+        "13e96858d2483b4ff3fea229c75fbc7a67669635d9b5b84c60ee544f80dbe7c8")
 
 
 def test_certificate_keeps_measured_statistics_and_provenance(reference):
