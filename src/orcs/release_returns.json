@@ -20,8 +20,8 @@
   },
   "release": "92fa052800ab5bf911b0057132f5dd47b32d7413",
   "provenance": {
-    "measured_at": "2026-11-29T06:52:24.331392+00:00",
-    "python": "3.11.14",
+    "measured_at": "2026-12-05T03:22:15.132490+00:00",
+    "python": "3.11.16",
     "packages": {
       "mjlab": "1.4.0",
       "mujoco": "3.8.1",
@@ -33,7 +33,7 @@
     },
     "sources": {
       "orcs": {
-        "commit": "cbdfb604c93c05df328b9d8f3eee9d2b53bf7540",
+        "commit": "14e26f51e0caadf6077c340a06d64ebff908cf4a",
         "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mocke": {
@@ -45,7 +45,7 @@
         "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "assets": {
-        "commit": "90e226008bda5edc9c07ca3eb69f9f79c4603de1",
+        "commit": "ebf39ec10b82046fe2cc2dcacd27d704e4f90ac7",
         "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "asset_inputs": {
@@ -53,110 +53,111 @@
         "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
-    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "gpu": "NVIDIA GeForce RTX 5090",
     "cuda": "13.2",
-    "evaluator_sha256": "65d14cec4404eef14d9a695aab09c6ada1409252179dc8facc2254c3db354306"
+    "evaluator_sha256": "3961830dc77e1bb2b069a19039327990552ce2a2f80f8dd74a0be43f816b1282",
+    "configure": null
   },
-  "source_report_sha256": "6edd0b086ac1e653ef740cece0095fb60b52f636d3bee902a79b8e126169563b",
+  "source_report_sha256": "13e96858d2483b4ff3fea229c75fbc7a67669635d9b5b84c60ee544f80dbe7c8",
   "tasks": {
     "Orcs-Dodge-AdaptSonic": {
       "identity": {
         "checkpoint_sha256": "7f7e1418617102602567a20c45ec7675123f6ddf962b9586c76625915e85b0bd",
-        "inputs_sha256": "cbd91e0c15d5ab033a92de86c5f6b31eb415313a0dd7d98ac64174acd0d1d578",
+        "inputs_sha256": "554a821ae0a126561cf728a191b0cf3881afc4fd1d7a7d0ba3ac9ffc5332e574",
         "cases_sha256": "d01a039c8f508e5aea218831fd3d0996cd439798e05593d8b0718ba3d792d4ce",
         "case_count": 3072
       },
       "summary": {
-        "mean": 9.848226080609098,
+        "mean": 9.861640543001656,
         "run_means": [
-          9.847313633142837,
-          9.847147783482797,
-          9.833705643905034,
-          9.85200011241769,
-          9.860963230097136
+          9.84701329844423,
+          9.87903243728978,
+          9.883125340278687,
+          9.847255997005462,
+          9.851775641990116
         ],
-        "run_mean_std": 0.00986555447403847,
-        "tolerance": 0.19696452161218198
+        "run_mean_std": 0.01790434458302821,
+        "tolerance": 0.1972328108600331
       }
     },
     "Orcs-PerLoco-Grail-AdaptSonic": {
       "identity": {
         "checkpoint_sha256": "d6e0560696f0807ddb320a81151ad674fe29991f61583ea9ba1cd5722886c546",
-        "inputs_sha256": "a68646230bf9e9c43ff22c44e58dce7953bf77769070f7f7562cc78ec62664c5",
+        "inputs_sha256": "94f9273e2fe63c07913c1d47401202ca1b937b4a7da94e674c2e079d2e26a57a",
         "cases_sha256": "6f4e76245e77293f7ee5497fd655caef91888678477e659e639b500fd3aff426",
         "case_count": 3072
       },
       "summary": {
-        "mean": 57.76404302598652,
+        "mean": 57.763528536410014,
         "run_means": [
-          57.764306761785214,
-          57.76400837534069,
-          57.763926392920744,
-          57.76412859529713,
-          57.7638450045888
+          57.76408176338979,
+          57.76283477100029,
+          57.76320835519315,
+          57.76398879171878,
+          57.76352900074804
         ],
-        "run_mean_std": 0.00018089713352760817,
-        "tolerance": 1.1552808605197304
+        "run_mean_std": 0.0005248146604677437,
+        "tolerance": 1.1552705707282003
       }
     },
     "Orcs-PerLoco-OmRe-AdaptSonic": {
       "identity": {
         "checkpoint_sha256": "06961a311e7ec5b44eb5f41085873d2ffce8c5c20413b7a8a6ae76edae50c605",
-        "inputs_sha256": "930cbb506d042766670b8d1ca36f433b9504bd570b2fa480f6e135a9510416f4",
+        "inputs_sha256": "c1140d368e70e5560d543f1af7ab6397433739b5233b182a2fe021a109b100c2",
         "cases_sha256": "ec788e838a18823da916e1bf247a6834f4ab1461a04ac37df2f184f7e6fb2b1e",
         "case_count": 3072
       },
       "summary": {
-        "mean": 35.52767059580947,
+        "mean": 35.526437222553554,
         "run_means": [
-          35.52776826962266,
-          35.52764129737867,
-          35.52781003141232,
-          35.52753662547426,
-          35.527596755159415
+          35.526405055759824,
+          35.52633710050335,
+          35.5264087392546,
+          35.52635443027975,
+          35.526680786970246
         ],
-        "run_mean_std": 0.00011537043760177163,
-        "tolerance": 0.7105534119161894
+        "run_mean_std": 0.00013968590798244215,
+        "tolerance": 0.7105287444510711
       }
     },
     "Orcs-Uolm-AdaptSonic": {
       "identity": {
         "checkpoint_sha256": "74c9bb3f1e58130eda87c9995b6f0c14b0077e28e5e01cf610725dba57714a50",
-        "inputs_sha256": "2f880c15ef3588bcaba2c96df5ba9c5ebf45810e9b645dc82da92e7620d90a35",
+        "inputs_sha256": "e26cc1d4dea442f86ff8c182959218ac10b051f3246b64bfcbbc17fd2a86cc00",
         "cases_sha256": "e4cf8cbce25d4277c74ec4c0ab958b6846d3a8fe90fec0eb9442b8e90da80e46",
         "case_count": 3072
       },
       "summary": {
-        "mean": 61.56361874273358,
+        "mean": 61.68005797509265,
         "run_means": [
-          61.65187699062919,
-          61.587466429808174,
-          61.53497387449057,
-          61.56941789159496,
-          61.47435852714502
+          61.843325524251505,
+          61.60415973632983,
+          61.641790887189956,
+          61.64773032583899,
+          61.66328340185298
         ],
-        "run_mean_std": 0.06553582072329367,
-        "tolerance": 1.2312723748546717
+        "run_mean_std": 0.09381853293170635,
+        "tolerance": 1.233601159501853
       }
     },
     "Orcs-PerLoco-EgoHtr-AdaptSonic": {
       "identity": {
         "checkpoint_sha256": "4b12e57d7c9e83c0e3ab29a4cd7635acc7e3594393df1dbd38c9f31dfd333908",
-        "inputs_sha256": "60eed51a60900049480687902a096f9f8b5488342d30a894a1837fb22112e14d",
+        "inputs_sha256": "fd8db04db1014786f63416a3f21b004b3530d0e69849b7c5d9426bdc8274be8b",
         "cases_sha256": "78153a8d970bb669da7b282bce10b21d3ea25950d2eea47907ad40fc1b28457b",
         "case_count": 3072
       },
       "summary": {
-        "mean": 43.34510891104989,
+        "mean": 43.34192201193934,
         "run_means": [
-          43.3453299164809,
-          43.34479133609633,
-          43.34528763761076,
-          43.345017105931525,
-          43.345118559129936
+          43.34174931570973,
+          43.34221978119543,
+          43.34169638348097,
+          43.341217691200654,
+          43.342726888109915
         ],
-        "run_mean_std": 0.00021803766901171113,
-        "tolerance": 0.8669021782209978
+        "run_mean_std": 0.0005729947800207626,
+        "tolerance": 0.8668384402387868
       }
     }
   }
