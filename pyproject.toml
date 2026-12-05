@@ -82,3 +82,9 @@ src = ["src"]
 indent-width = 4
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.raven]
+prep = "[ -d .venv ] || uv venv --prompt orcs; . .venv/bin/activate && bash scripts/setup/sync_deps.sh --no-smpl && bash scripts/setup/sync_data.sh --no-smpl"
+check = ".venv/bin/python -c 'import mjlab; from mjlab.tasks.registry import list_tasks; t = [x for x in list_tasks() if x.startswith(\"Orcs-\")]; assert len(t) >= 4, t'"
+env = { XDG_DATA_HOME = "$PWD/.xdg" }  # per-slot asset cache
+fingerprint = "git rev-parse HEAD; for d in dependencies/*/; do git -C \"$d\" rev-parse HEAD; done"
